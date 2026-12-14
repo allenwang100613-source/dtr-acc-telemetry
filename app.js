@@ -29,8 +29,18 @@ if(!local){
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installOffer=e})
  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{})
 }
+function desktopMenu(){
+ const hosted=location.protocol==='https:'&&location.hostname.endsWith('.github.io')
+ modal('desktop','桌面版',`<h3>离线复盘</h3>
+ <p>安装网页应用支持离线复盘，实时遥测仍需要本机采集程序。</p>
+ <div class="actions">${btn('添加到桌面','installWeb','screen','primary')}</div>
+ ${hosted?`<h3>ZIP · DTR Offline</h3>
+ <p>解压后打开 DTR-Offline.html 即可复盘。压缩包不含 Windows 采集程序。</p>
+ <div class="actions"><a class="btn" href="./downloads/DTR-Offline.zip" download="DTR-Offline.zip">${I('download',17)}DTR-Offline.zip</a>
+ <a href="./downloads/SHA256SUMS.txt" target="_blank" rel="noopener">SHA-256</a></div>`:''}`)
+}
 async function awaitInstall(){
- if(installOffer){let e=installOffer;installOffer=null;await e.prompt();return}
+ if(installOffer){let e=installOffer;installOffer=null;close();await e.prompt();return}
  modal('install','添加到桌面','<p>在 Chrome 或 Edge 菜单中选择将此网站安装为应用。如果没有安装选项，可创建桌面快捷方式。</p><p>安装网页应用支持离线复盘，实时遥测仍需要本机采集程序。</p>')
 }
 const pref='dtr-device-v2-'
@@ -349,7 +359,7 @@ function showConnect(){
  modal('connect','连接 ACC',`<div class="connectStatus">${I('plug',22)}<strong id="connectionMsg">${link.online?link.label:link.enabled?'正在查找本机程序…':'尚未连接'}</strong></div>
  <h3>在运行 ACC 的 Windows 电脑上使用</h3>
  <ol><li>${local?'桌面采集器已启动。':'实时采集需要在 Windows 打开 DTR 采集程序。网页应用支持导入和复盘。'}</li><li>正常连接方向盘和踏板，进入 ACC 驾驶座。请勿同时运行其他 Assetto Corsa 游戏。</li><li>通过起点后跑两个完整有效圈，打开「圈速分析」对比两圈。第一圈也能查看基础数据。</li></ol>
- <div class="actions">${local?'':'<button class="btn primary" data-action="install">'+I('screen',18)+'添加到桌面</button>'}${link.enabled?btn('断开连接','disconnect','plug'):btn('连接本机','try','plug',local?'primary':'')}${btn('采集诊断','check','pulse')}${link.online?btn('实时仪表','watch','pulse'):''}</div>
+ <div class="actions">${local?'':'<button class="btn primary" data-action="install">'+I('screen',18)+'桌面版</button>'}${link.enabled?btn('断开连接','disconnect','plug'):btn('连接本机','try','plug',local?'primary':'')}${btn('采集诊断','check','pulse')}${link.online?btn('实时仪表','watch','pulse'):''}</div>
  <p>Windows 10 / 11 · x64 · 程序仅在 127.0.0.1:18742 读取遥测。请保留采集窗口。若浏览器限制本机访问，请使用程序自动打开的窗口。</p>
  <p class="fine">网页和桌面版分别保存在本机。换设备时请导入 .dtr 备份。</p>`)
 }
@@ -580,7 +590,8 @@ function handle(e){
  case 'saveCSV':case 'sample':saveFile(a==='sample'?'DTR-example.csv':'DTR-Lap-'+num(cur.num)+'.csv',csv(a==='sample'?examples[0]:cur),'text/csv');break
  case 'import':showImport();break
  case 'chooseFile':$('#upload').click();break
- case 'install':case 'download': if(!local){awaitInstall()}else showConnect();break
+ case 'install':case 'download': if(!local)desktopMenu();else showConnect();break
+ case 'installWeb':awaitInstall();break
  case 'connect':showConnect();break
  case 'disconnect':link.stop();close();notify('已断开，重新连接可继续读取。');break
  case 'try':link.start();showConnect();status();break
