@@ -384,3 +384,26 @@ label.manageRow:hover{background-color:#ffffff08}
 #app .tracktitle h1{overflow-wrap:anywhere;max-width:100%}
 #app .tracktitle .appVersion{align-self:center}
 @media(max-width:920px){#app .overview .tracktitle{flex-wrap:wrap;row-gap:5px}#app .tracktitle .sub{min-width:0}}
+
+/* The Windows upgrade instructions open inside the downloads dialog. */
+.winRelease .updateGuideLink{width:100%;justify-content:flex-start;padding:0 14px;gap:10px;height:42px;margin:-4px 0 12px;background:#202832;border-color:#354350;color:#e7edf5}
+.winRelease .updateGuideLink:hover{background:#283746;border-color:#547589}
+.updateGuideLink svg:first-child{color:var(--cyan)}
+.updateGuideLink svg:last-child{margin-left:auto;color:#b6c7d5}
+.modalhead .backDownloads{margin-left:auto;min-height:34px;height:auto;padding:6px 11px;font-size:.84rem;gap:6px}
+.updateSteps{font-size:.93rem;overflow-wrap:anywhere}
+.updateSteps h3{margin:0 0 8px;flex-wrap:wrap;gap:10px;font-size:1.06rem}
+.updateSteps h3 span{font:700 1.25rem var(--strong);color:var(--cyan)}
+.updateSteps h3 small{color:var(--sub);font-size:.8rem}
+.updateSteps section:first-of-type h3 small{border:1px solid #3edca238;border-radius:5px;padding:1px 8px;color:var(--green);background:#3edca210}
+.updateSteps h4{font-size:.91rem;margin:12px 0 5px}
+.updateSteps section+section{margin-top:18px;padding-top:18px;border-top:1px solid #333944}
+.updateSteps ol{margin:6px 0 10px;padding-left:1.65em;color:#d3d9e3;font-size:inherit;line-height:1.55}
+.updateSteps li{padding-left:4px;margin:4px 0}
+.updateSteps li::marker{font-weight:600;color:#a2afc0}
+.updateSteps p{font-size:.89rem;line-height:1.6;margin:0}
+.updateSteps .backupTip{display:flex;align-items:flex-start;gap:10px;padding:11px 13px;margin:0 0 18px;color:#c7e9f4;background:#49d5f80a;border:1px solid #49d5f831;border-radius:8px}
+.updateSteps .backupTip svg{color:var(--cyan);margin-top:2px}
+.updateSteps code{user-select:all;font-size:.9em;color:#ecf0f5;background:#10141a;border-radius:4px;padding:2px 5px}
+.updateSteps .savePath{color:#e0c499}
+@media(max-width:540px){.modalhead:has(.backDownloads){gap:8px;flex-wrap:wrap}.modalhead .backDownloads{font-size:.78rem;max-width:52%;padding:5px 7px}.updateSteps{font-size:.88rem}.updateSteps h3{gap:7px}.updateSteps .backupTip{font-size:.84rem}}

@@ -1,4 +1,4 @@
-import {lang,T,initLanguages,releaseLabel} from './i18n.js'
+import {lang,T,initLanguages,releaseLabel,formatRelease} from './i18n.js'
 import {circuit,tracks,packs} from './tracks.js'
 let trackPack='all',trackWet=false
 import {mean,median,overviewFor,windowData,suggestTurn,controls,pairs,stability,settingAdvice} from './setup.js'
@@ -32,6 +32,7 @@ if(!local){
 const hosted=!local && /^https?:$/.test(location.protocol) && !document.body.classList.contains('standalone')
 const downloadAction=()=>hosted?btn('下载 Windows 版','download','download','primary'):''
 function desktopMenu(){
+ const offlineVersion=globalThis.DTR_OFFLINE_VERSION || globalThis.DTR_VERSION
  modal('desktop','DTR · 下载说明',`${hosted?`
  <section class="winRelease">
   <h3>${I('screen',20)}Windows 10 / 11 x64 <span>${globalThis.DTR_WINDOWS_RELEASE || releaseLabel}</span></h3>
@@ -39,13 +40,50 @@ function desktopMenu(){
   <p class="winNotice" id="winNotice">${I('info',17)}<span>本测试版尚未数字签名。若浏览器或 Windows 拦截，请停止下载或运行，保留安全保护。</span></p>
   <div class="actions"><a class="btn primary" href="./downloads/DTR-Windows.zip" download="DTR-Windows.zip" aria-describedby="winNotice">${I('download',18)}DTR-Windows.zip</a>
    <a href="./downloads/SHA256SUMS.txt?v=${globalThis.DTR_VERSION}" target="_blank" rel="noopener">SHA-256</a></div>
+  <button type="button" class="btn updateGuideLink" data-action="updateGuide">${I('guide',18)}更新指南${I('next',15)}</button>
   <p class="fine">先关闭旧版，全部解压到新文件夹，再打开 DTR.exe。需要 WebView2 运行时。</p>
  </section>
- <h3>${I('chart',18)}仅供离线复盘 <small class="appVersion" translate="no">${releaseLabel}</small></h3>
+ <h3>${I('chart',18)}仅供离线复盘 <small class="appVersion" translate="no">${formatRelease(offlineVersion)}</small></h3>
  <p>解压后打开 DTR-Offline.html 即可复盘。压缩包不含 Windows 采集程序。</p>
- <div class="actions"><a class="btn" href="./downloads/DTR-Offline.zip?v=${globalThis.DTR_VERSION}" download="DTR-Offline.zip">${I('download',17)}DTR-Offline.zip</a></div>`:''}
+ <div class="actions"><a class="btn" href="./downloads/DTR-Offline.zip?v=${offlineVersion}" download="DTR-Offline.zip">${I('download',17)}DTR-Offline.zip</a></div>`:''}
  <h3>网页版 <small class="appVersion" translate="no">${releaseLabel}</small></h3><p>安装网页应用支持离线复盘，实时遥测仍需要本机采集程序。</p>
  <div class="actions">${btn('添加到桌面','installWeb','screen')}</div>`)
+}
+
+function showUpdateGuide(){
+ modal('updateGuide','更新指南',`<div class="updateSteps">
+  <p class="backupTip">${I('info',18)}<span>建议先导出备份，再更新。确认数据完整后，再删除旧版程序文件夹。</span></p>
+  <section>
+   <h3><span>01</span>直接更新 <small>推荐</small></h3>
+   <p>适用于同一台电脑、同一个 Windows 用户。</p>
+   <ol>
+    <li>关闭旧版 DTR。</li>
+    <li>下载新版 ZIP，全部解压到新文件夹。</li>
+    <li>打开新版 DTR.exe。</li>
+    <li>点击「圈速记录」，检查之前的数据。</li>
+   </ol>
+   <p class="savePath">存档保存在 <code translate="no">%LOCALAPPDATA%\\DTR</code>，请勿删除这个文件夹。</p>
+  </section>
+  <section>
+   <h3><span>02</span>手动迁移 <small>换电脑也适用</small></h3>
+   <h4>旧版 APP</h4>
+   <ol>
+    <li>点击「圈速记录」。</li>
+    <li>点击「管理数据」。</li>
+    <li>选择「全部记录」，勾选「全选」。</li>
+    <li>点击「导出所选」，保存 .dtr 文件。</li>
+   </ol>
+   <h4>新版 APP</h4>
+   <ol>
+    <li>点击「导入数据」。</li>
+    <li>选择刚才导出的 .dtr 文件。</li>
+    <li>等待导入完成。</li>
+   </ol>
+   <p>圈速、遥测和调校笔记都会一起迁移。</p>
+  </section>
+ </div>`,true)
+ dlg.querySelector('#dialogTitle').insertAdjacentHTML('afterend',btn('返回下载','backToDownloads','prev','backDownloads'))
+ dlg.querySelector('.backDownloads').focus({preventScroll:true})
 }
 
 async function awaitInstall(){
@@ -670,6 +708,8 @@ function handle(e){
  case 'import':showImport();break
  case 'chooseFile':$('#upload').click();break
  case 'install':case 'download': if(!local)desktopMenu();else showConnect();break
+ case 'updateGuide':showUpdateGuide();break
+ case 'backToDownloads':desktopMenu();dlg.querySelector('.updateGuideLink')?.focus();break
  case 'installWeb':awaitInstall();break
  case 'connect':showConnect();break
  case 'disconnect':link.stop();close();notify('已断开，重新连接可继续读取。');break

@@ -1,5 +1,6 @@
 import './version.js'
-export const releaseLabel='v'+globalThis.DTR_VERSION.replace('-beta',' Beta')
+export const formatRelease=version=>'v'+version.replace('-beta',' Beta')
+export const releaseLabel=formatRelease(globalThis.DTR_VERSION)
 import {tracks} from './tracks.js'
 export const languages=[['zh-CN','简体中文'],['en','English'],['es','Español'],['de','Deutsch'],['ja','日本語'],['ko','한국어']]
 export let lang='zh-CN'
@@ -14,6 +15,30 @@ AM 沿用原来的 GT3 参考时间。Pro 和超 Pro 采用 2026-05-06 的 Top 8
 100% 基准圈速（分:秒.毫秒）|100% reference lap (m:ss.sss)|Tiempo de referencia al 100% (m:ss.sss)|100% Referenzzeit (m:ss.sss)|100% 基準タイム（分:秒.ミリ秒）|100% 기준 랩 타임(분:초.밀리초)
 自定义 100% 基准圈速|Custom 100% reference lap|Referencia personalizada al 100%|Eigene 100%-Referenzzeit|100% 基準タイムを設定|100% 기준 랩 타임 설정
 AM 的满分目标保持为原基准的 104%，每慢 1% 扣 5 分。Pro 和超 Pro 的区间快端为 100 分，慢端为 95 分，区间外按相同斜率计算。档位分限于 0–100%，本次平均只计有效的档位分。|AM still targets 104% of the original reference and loses 5 points per 1% slower. Pro and Super Pro score 100 at the fast end and 95 at the slow end. The same rate applies beyond the range. Tier scores stay within 0–100%. Only valid tier scores count toward the average.|AM mantiene el objetivo del 104% de la referencia y pierde 5 puntos por cada 1% adicional. Pro y Super Pro dan 100 en el extremo rápido y 95 en el lento. La misma escala continúa fuera del rango. Solo las notas válidas del nivel, de 0 a 100%, cuentan para la media.|Bei AM bleibt das Ziel bei 104% der Referenz. Pro 1% mehr Zeit gehen 5 Punkte verloren. Bei Pro und Super Pro gibt es am schnellen Ende 100 und am langsamen 95 Punkte. Die Skala läuft außerhalb des Bereichs weiter. Nur gültige Stufenwerte von 0 bis 100% zählen zum Schnitt.|AM は従来の基準の 104% が満点で、1% 遅くなるごとに 5 点下がります。Pro とスーパー Pro は速い側が 100 点、遅い側が 95 点です。範囲外にも同じ比率を適用します。平均は 0～100% の有効な段階別スコアのみで計算します。|AM은 기존 기준의 104%가 만점이며 1% 느릴 때마다 5점씩 감점됩니다. Pro와 슈퍼 Pro는 구간의 빠른 쪽이 100점, 느린 쪽이 95점이며 구간 밖에도 같은 비율을 적용합니다. 평균에는 0~100%의 유효한 등급 점수만 반영됩니다.
+更新指南|Update guide|Guía de actualización|Update-Anleitung|更新ガイド|업데이트 안내
+返回下载|Back to downloads|Volver a descargas|Zurück zu Downloads|ダウンロードに戻る|다운로드로 돌아가기
+建议先导出备份，再更新。确认数据完整后，再删除旧版程序文件夹。|Export a backup before updating. Check that all your data is there before deleting the old app folder.|Exporta una copia de seguridad antes de actualizar. Comprueba que estén todos tus datos antes de borrar la carpeta de la versión anterior.|Exportiere vor dem Update eine Sicherung. Lösche den alten Programmordner erst, wenn alle Daten vollständig sind.|更新前にバックアップを書き出してください。すべてのデータを確認してから旧版のアプリフォルダーを削除してください。|업데이트 전에 백업을 내보내세요. 모든 데이터가 있는지 확인한 뒤 이전 버전의 프로그램 폴더를 삭제하세요.
+直接更新|Update on this PC|Actualizar en este equipo|Auf diesem PC aktualisieren|同じ PC で更新|이 PC에서 업데이트
+推荐|Recommended|Recomendado|Empfohlen|おすすめ|권장
+适用于同一台电脑、同一个 Windows 用户。|Use this method on the same PC with the same Windows user account.|Usa este método en el mismo equipo y con la misma cuenta de Windows.|Für denselben PC und dasselbe Windows-Benutzerkonto.|同じ PC で同じ Windows ユーザーを使う場合の手順です。|같은 PC에서 같은 Windows 사용자 계정을 사용할 때 적용됩니다.
+关闭旧版 DTR。|Close the old version of DTR.|Cierra la versión anterior de DTR.|Schließe die alte Version von DTR.|旧版の DTR を終了します。|이전 버전의 DTR을 종료하세요.
+下载新版 ZIP，全部解压到新文件夹。|Download the new ZIP and extract all files to a new folder.|Descarga el nuevo ZIP y extrae todos los archivos en una carpeta nueva.|Lade die neue ZIP-Datei herunter und entpacke alle Dateien in einen neuen Ordner.|新版の ZIP をダウンロードし、新しいフォルダーにすべて展開します。|새 ZIP 파일을 다운로드하고 새 폴더에 모두 압축 해제하세요.
+打开新版 DTR.exe。|Open DTR.exe in the new folder.|Abre DTR.exe en la carpeta nueva.|Öffne DTR.exe im neuen Ordner.|新しいフォルダーの DTR.exe を開きます。|새 폴더에서 DTR.exe를 여세요.
+点击「圈速记录」，检查之前的数据。|Open Lap history and check your previous laps.|Abre Historial y comprueba tus vueltas anteriores.|Öffne den Verlauf und prüfe deine bisherigen Runden.|「ラップ履歴」を開き、以前の記録を確認します。|‘랩 기록’을 열고 이전 기록을 확인하세요.
+存档保存在|Your data is stored in|Tus datos se guardan en|Deine Daten liegen in|保存先は|저장 위치는
+，请勿删除这个文件夹。|. Do not delete this folder.|. No borres esta carpeta.|. Lösche diesen Ordner nicht.| です。このフォルダーを削除しないでください。|입니다. 이 폴더를 삭제하지 마세요.
+手动迁移|Transfer manually|Transferencia manual|Manuelle Übertragung|手動で移行|수동으로 이동
+换电脑也适用|Also works on a new PC|También para cambiar de equipo|Auch für einen neuen PC|別の PC にも対応|다른 PC로 옮길 때도 사용 가능
+旧版 APP|In the old app|En la versión anterior|In der alten App|旧版のアプリで|이전 앱에서
+新版 APP|In the new app|En la nueva versión|In der neuen App|新版のアプリで|새 앱에서
+点击「圈速记录」。|Open Lap history.|Abre Historial.|Öffne den Verlauf.|「ラップ履歴」を開きます。|‘랩 기록’을 여세요.
+点击「管理数据」。|Click Manage data.|Pulsa Gestionar datos.|Klicke auf „Daten verwalten“.|「データ管理」を選びます。|‘데이터 관리’를 누르세요.
+选择「全部记录」，勾选「全选」。|Choose All saved laps and check Select all.|Elige Todas las vueltas y marca Seleccionar todo.|Wähle „Alle Runden“ und aktiviere „Alle auswählen“.|「すべての記録」を選び、「すべて選択」にチェックを入れます。|‘저장된 모든 랩’을 선택하고 ‘전체 선택’을 체크하세요.
+点击「导出所选」，保存 .dtr 文件。|Click Export selected and save the .dtr file.|Pulsa Exportar selección y guarda el archivo .dtr.|Klicke auf „Auswahl exportieren“ und speichere die .dtr-Datei.|「選択を書き出す」を選び、.dtr ファイルを保存します。|‘선택 내보내기’를 누르고 .dtr 파일을 저장하세요.
+点击「导入数据」。|Click Import.|Pulsa Importar.|Klicke auf „Importieren“.|「読み込み」を選びます。|‘가져오기’를 누르세요.
+选择刚才导出的 .dtr 文件。|Select the .dtr file you just exported.|Selecciona el archivo .dtr que acabas de exportar.|Wähle die soeben exportierte .dtr-Datei aus.|先ほど書き出した .dtr ファイルを選びます。|방금 내보낸 .dtr 파일을 선택하세요.
+等待导入完成。|Wait for the import to finish.|Espera a que termine la importación.|Warte, bis der Import abgeschlossen ist.|読み込みが終わるまで待ちます。|가져오기가 완료될 때까지 기다리세요.
+圈速、遥测和调校笔记都会一起迁移。|Lap times, telemetry and setup notes transfer together.|Se transfieren los tiempos de vuelta, la telemetría y las notas de reglaje.|Rundenzeiten, Telemetrie und Setup-Notizen werden zusammen übertragen.|ラップタイム、テレメトリー、セットアップのメモがまとめて移行されます。|랩 타임, 텔레메트리, 세팅 메모가 함께 이동됩니다.
 下载说明|Downloads|Descargas|Downloads|ダウンロード|다운로드
 下载 Windows 版|Download for Windows|Descargar para Windows|Für Windows herunterladen|Windows 版をダウンロード|Windows용 다운로드
 完整免安装版，包含 ACC 实时采集与圈速分析。|Portable app with live ACC telemetry and lap analysis. No installation needed.|Aplicación portátil con telemetría de ACC en directo y análisis de vueltas. No requiere instalación.|Portable App mit ACC-Livetelemetrie und Rundenanalyse. Keine Installation erforderlich.|ACC のリアルタイム計測とラップ分析に対応したインストール不要の完全版です。|설치 없이 ACC 실시간 데이터 수집과 랩 분석을 모두 사용할 수 있습니다.
