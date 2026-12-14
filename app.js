@@ -4,7 +4,6 @@ let trackPack='all',trackWet=false
 import {mean,median,overviewFor,windowData,suggestTurn,controls,pairs,stability,settingAdvice} from './setup.js'
 let setupKey='tcLevel'
 import {at,clamp,clock,delta,fixed,best,same,compare,circuitName,isMonza,uid,group,parseFile,csv,plane,distance} from './engine.js'
-import {demo} from './demo.js'
 import {cars,model,carName,calibration} from './cars.js'
 import {icon as I} from './icons.js'
 import {levels,standard,scoreKey,target,grade,summary,gt3} from './score.js'
@@ -27,11 +26,11 @@ const select=(id,aria,list,k)=>`<label class="select"><select id="${id}" aria-la
 let installOffer
 if(!local){
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installOffer=e})
- if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{})
+ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})
 }
 function desktopMenu(){
  const hosted=location.protocol==='https:'&&location.hostname.endsWith('.github.io')
- modal('desktop','桌面版',`<h3>离线复盘</h3>
+ modal('desktop','DTR 2.1 · 离线复盘',`<h3>网页版</h3>
  <p>安装网页应用支持离线复盘，实时遥测仍需要本机采集程序。</p>
  <div class="actions">${btn('添加到桌面','installWeb','screen','primary')}</div>
  ${hosted?`<h3>ZIP · DTR Offline</h3>
@@ -39,6 +38,7 @@ function desktopMenu(){
  <div class="actions"><a class="btn" href="./downloads/DTR-Offline.zip" download="DTR-Offline.zip">${I('download',17)}DTR-Offline.zip</a>
  <a href="./downloads/SHA256SUMS.txt" target="_blank" rel="noopener">SHA-256</a></div>`:''}`)
 }
+
 async function awaitInstall(){
  if(installOffer){let e=installOffer;installOffer=null;close();await e.prompt();return}
  modal('install','添加到桌面','<p>在 Chrome 或 Edge 菜单中选择将此网站安装为应用。如果没有安装选项，可创建桌面快捷方式。</p><p>安装网页应用支持离线复盘，实时遥测仍需要本机采集程序。</p>')
@@ -46,16 +46,15 @@ async function awaitInstall(){
 const pref='dtr-device-v2-'
 const get=(k,f)=>{try{return JSON.parse(localStorage.getItem(pref+k))??f}catch{return f}}
 const save=(k,v)=>{try{localStorage.setItem(pref+k,JSON.stringify(v))}catch{notify('当前浏览器无法保存偏好。')}}
-let page,modalType='',list=[],examples=demo(),cur,ref,corners=[],picked,progress=0,expanded='',zoom=1,pan=[0,0],mapMode='delta',detail=false,shiftFilter='all',lapShifts=[],showAllShifts=false
+let page,modalType='',list=[],cur,ref,corners=[],picked,progress=0,expanded='',zoom=1,pan=[0,0],mapMode='delta',detail=false,shiftFilter='all',lapShifts=[],showAllShifts=false
 let level=get('level',0),custom=get('targets',{}),tunes=get('tunes',{}),garageCar=get('car','porsche_992_gt3_r'),category='全部',auto=get('auto',true),channelKeys=get('channels',['v','b','g','s']),voice=get('voice',false),histSession='',lastStatus='',isPlaying=false,playSpeed=1
-let shown=[],locale='demo',calCache=null,liveTimer,liveP=0,demoMoving=true,liveSource,toastTimer,runner,viewWindow=[0,1],coaching=[]
+let shown=[],calCache=null,liveTimer,liveP=0,demoMoving=true,liveSource,toastTimer,runner,viewWindow=[0,1],coaching=[]
 const link=new Link(receive,connectionState)
 const app=$('#app'),dlg=$('#dialog')
 const guide=initGuide(get,save)
 initLanguages(()=>{close();guide.draw();render()})
 if(local)$('#desktop').hidden=true
 $$('[data-ico]').forEach(i=>i.replaceWith(document.createRange().createContextualFragment(I(i.dataset.ico,18))))
-examples.forEach(l=>{l.session='example';l.src='demo'})
 function notify(msg,duration=3600){$('#toast').textContent=msg;$('#toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('on'),duration)}
 function modal(name,heading,body,wide=false){
  modalType=name;dlg.className=wide?'wide':''
@@ -64,7 +63,7 @@ function modal(name,heading,body,wide=false){
  dlg.scrollTop=0
 }
 function close(){dlg.close();modalType=''}
-function all(){return [...list,...examples]}
+function all(){return list.slice()}
 function compatible(l=cur){return all().filter(a=>same(a,l))}
 function inSession(l=cur){return compatible(l).filter(a=>a.session===l.session)}
 function score(l=cur){return grade(l,level,custom)}
@@ -76,13 +75,14 @@ function calibrationFor(l){
  return calCache.value
 }
 function updateLap(l,r,reset=true){
- cur=l;ref=r===undefined?best(compatible(),cur):r
+ cur=l
+ if(!cur){ref=null;corners=[];picked=null;lapShifts=[];coaching=[];histSession='';liveP=0;return}
+ ref=r===undefined?best(compatible(),cur):r
  if(!cur.valid&&ref?.id===cur.id)ref=null
  const tune=tunes[model(cur.car).id]||calibrationFor(cur)
  corners=compare(cur,ref,tune)
  coaching=corners.filter(c=>c.tips.some(t=>t.kind!=='line')||c.line>1.2||c.title==='弯速偏低').sort((a,b)=>b.loss-a.loss)
  lapShifts=shifts(cur,ref,corners)
- locale=cur.demo?'demo':'real'
  if(reset){
   picked=coaching[0]||corners[0];progress=picked?.point??0;zoom=1;pan=[0,0];detail=false;showAllShifts=false;shiftFilter='all';mapMode=ref?'delta':'inputs'
  }
@@ -224,7 +224,7 @@ function play(){
    if(progress>=h){pause();return}runner=requestAnimationFrame(run)
  };runner=requestAnimationFrame(run)
 }
-function footer(){return `<footer><span>DOWN TO TOP RACING · DTR · ${local?'Windows 桌面版':'网页版'}</span><button data-action="import">导入数据</button><button data-action="manage">管理数据</button><button data-action="guide">新手引导</button><button data-action="help">使用说明</button>${local?'':'<button data-action="download">添加到桌面</button>'}</footer>`}
+function footer(){return `<footer><span>DOWN TO TOP RACING · DTR 2.1 · ${local?'Windows 桌面版':'网页版'}</span><button data-action="import">导入数据</button><button data-action="manage">管理数据</button><button data-action="guide">新手引导</button><button data-action="help">使用说明</button>${local?'':'<button data-action="download">添加到桌面</button>'}</footer>`}
 
 function levelsBar(){return `<div class="segment level">${levels.map(([n],i)=>`<button class="${level===i?'active':''}" data-action="level" data-level="${i}">${n}</button>`).join('')}</div>`}
 const stats=items=>items.map(([n,v])=>`<div><span>${n}</span><strong>${v}</strong></div>`).join('')
@@ -233,7 +233,7 @@ function showScores(l=cur){
  modal('scores','圈速评分',`<p>${esc(circuitName(l.track))} · ${esc(carName(l.car))} · ${l.wet?'湿地':'干地'}</p>${levelsBar()}
  <div class="summary smallSummary">${stats([['目标圈速',clock(t)],['本圈评分',pct(score(l))],['本次平均',pct(avg.avg)]])}</div>
  <h3>${custom[key]?'自定义基准':has?'ACC · GT3 干地基准':'设置同条件基准'}</h3>
- <p>${has?'GT3 干地基准取自 <a href="https://www.simracingalliance.com/about/reference-lap-times" target="_blank" rel="noopener noreferrer">Sim Racing Alliance</a> 的 ACC GT3 Hot Lap 参考表，取到 0.1 秒。不同车型、油量和赛道条件会影响速度。':'这组车型、赛道或天气没有内置基准。请填入同条件快速有效圈的时间，再开始评分。'}</p>
+ <p>${has?'GT3 干地基准取自 Sim Racing Alliance 的 ACC GT3 Hot Lap 参考表，取到 0.1 秒。不同车型、油量和赛道条件会影响速度。':'这组车型、赛道或天气没有内置基准。请填入同条件快速有效圈的时间，再开始评分。'}</p>
  <form id="baseForm"><label for="baseTime">超 Pro 目标时间（分:秒.毫秒）</label><div class="formline"><input id="baseTime" required maxlength="10" placeholder="1:46.700" value="${custom[key]||has?clock(custom[key]||has):''}"><button class="btn primary" type="submit">保存</button></div><div class="error" id="badTime"></div></form>${custom[key]?btn('恢复默认','restore'):''}
  <h3>如何计算</h3>
  <p>AM、Pro、超 Pro 的满分目标分别是基准时间的 104%、102%、100%。每比所选目标慢 1%，扣 5 分，得分限制在 0% 到 100%。本次平均取同一场次已评分有效圈的算术平均。</p>
@@ -301,11 +301,9 @@ function refreshUnder(){if(page==='analysis'){let z=$('.overview');if(z)z.outerH
 function live(){
  clearInterval(liveTimer)
  const sim=!link.enabled
+ if((sim&&!cur)||(!sim&&(!link.online||link.state!==2||!link.frame)))return standby()
  const meta=sim?cur:link.meta
  const titleText=sim?(cur.demo?'演示回放':'本地圈速回放'):link.label
- if(!sim&&(link.state!==2||!link.frame)){
-  app.innerHTML=`<div class="panel waiting">${I('pulse',50)}<h1>${link.online?link.label:'正在连接本机采集程序'}</h1><p>${link.online?'进入 ACC 驾驶座开始采集。离开维修区并通过起点后开始记录完整圈。':'请启动 Windows 桌面版，也可以先查看演示。'}</p><div class="actions">${btn('连接说明','connect','plug','primary')}${btn('查看回放','disconnect','play')}</div></div>`+footer();return
- }
  const b=sim?ref:list.filter(l=>l.valid&&!l.demo&&l.car===model(meta.car).id&&l.track===(circuit(meta.track)?.id||meta.track)&&l.wet===!!link.frame?.wet).sort((a,b)=>a.time-b.time)[0]
  const last=sim?cur:list.find(l=>l.session===link.session)
  app.innerHTML=`<div class="pagetitle">${trackTitle(meta)}<div class="right"><span class="${sim?'orange':'green'}">${titleText}</span>${!sim?btn('采集诊断','check','pulse'):''}${sim?btn(demoMoving?'暂停回放':'继续回放','demoPause',demoMoving?'pause':'play'):''}${ico('expand','full','全屏仪表')}</div></div>
@@ -316,8 +314,8 @@ function live(){
  <div id="liveNotes"></div></section>
  <section class="panel liveMap"><div class="panelhead">${title('map','赛道位置')}<span class="right" id="liveDist"></span></div><canvas id="liveMap"></canvas><div id="livePin"></div><span id="flagState"></span></section></div>
  <section class="panel"><div class="panelhead">${title('target','轮胎状态')}<span class="right">胎压 PSI · 胎芯温度 °C</span></div><div class="metricRow" id="tyres"></div></section>
- <div class="noteRow"><p>${sim?'回放来自所选圈，转向盘动画为输入示意。':'采集程序在本机读取游戏输入。请保持程序运行，完整圈自动保存在当前浏览器。'}</p>${btn('查看成绩','openHistory','history')}</div>${footer()}`
- let time=liveP>0?at(cur.rows,liveP).t:0,ts=performance.now(),point,frameCount=0
+ <div class="noteRow"><p>${sim?'回放来自所选圈，转向盘动画为输入示意。':'通过起点后跑完一圈，DTR 会自动保存。'}</p>${btn('查看成绩','openHistory','history')}</div>${footer()}`
+ let time=sim&&liveP>0?at(cur.rows,liveP).t:0,ts=performance.now(),point,frameCount=0
  function tick(){
   if(page!=='live'||!$('#speedNow'))return
   let now=performance.now()
@@ -355,12 +353,49 @@ function saveFile(name,data,mime='application/json'){
  a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000)
 }
 function exportLap(l){saveFile('DTR-Lap-'+num(l.num)+'.json',JSON.stringify({format:'dtr-1',lap:l}))}
+function linkTitle(){
+ if(!local)return '网页版'
+ if(!link.enabled)return '尚未连接'
+ if(link.problem)return link.problem
+ if(!link.online)return '正在连接本机采集程序'
+ if(link.winerr===5)return 'ACC 读取权限不足'
+ return link.label
+}
+function linkHint(){
+ if(!local)return '实时遥测请运行 DTR.exe。这里可以导入并分析存档。'
+ if(!link.enabled)return '点「连接本机」恢复采集。'
+ if(link.problem)return '请保持 DTR 运行。程序会自动重试。'
+ if(link.winerr===5)return '请在同一 Windows 用户下以普通权限运行 ACC 和 DTR。'
+ if(link.state===2)return '通过起点后跑完一圈，DTR 会自动保存。'
+ if(link.state===3)return '请在 ACC 中继续驾驶。'
+ if(link.state===1)return '退出游戏回放，进入驾驶座。'
+ if(link.state===5)return 'ACC 数据没有更新，正在重新连接。'
+ return '进入 ACC 练习模式，点击 DRIVE。无需跑完一圈即可检查踏板。'
+}
+const localEntry=()=>'<a class="btn primary" href="http://127.0.0.1:18742/#live" target="_blank" rel="noopener noreferrer">'+I('screen',17)+'打开本机仪表</a>'
+function connectionActions(){
+ if(!local)return btn('导入数据','import','upload','primary')+btn('连接说明','connect','plug')
+ return (link.enabled?btn('采集诊断','check','pulse','primary'):btn('连接本机','try','plug','primary'))+
+  (link.online&&page!=='live'?btn('实时仪表','watch','pulse'):'')
+}
+function standby(){
+ const here=page==='live'
+ let heading=here?linkTitle():(page==='history'?'圈速记录':page==='setup'?'调校分析':'圈速分析')
+ const sub=here?linkHint():'还没有本地记录'
+ app.innerHTML=`<section class="panel standby">
+  <div class="readyText"><div class="readyState"><i class="${link.online?'ok':''}"></i>${local?'DTR  /  WINDOWS':'DTR 2.1  /  WEB'} &nbsp;·&nbsp; ACC TELEMETRY</div>
+   <h1>${heading}</h1><p>${sub}</p>
+   ${!here?'<p>'+(local?linkHint():'导入 .dtr、单圈 JSON 或模板 CSV，查看圈速、踏板和换挡时机。')+'</p>':''}
+   <div class="actions">${connectionActions()}${local?btn('导入数据','import','upload'):''}${here&&cur?btn('查看回放','disconnect','play'):''}</div>
+  </div>
+  <div class="standbyLogo"><img src="wordmark.svg" alt="DTR"><span>DOWN TO TOP <em>RACING</em></span></div>
+  <div class="readyStats">${stats([['数据来源',local?'DTR.exe':'网页版'],local?['连接 ACC',link.online?link.label:'未连接']:['实时遥测','DTR.exe'],['圈速记录',list.length]])}</div>
+ </section>`+footer()
+}
 function showConnect(){
- modal('connect','连接 ACC',`<div class="connectStatus">${I('plug',22)}<strong id="connectionMsg">${link.online?link.label:link.enabled?'正在查找本机程序…':'尚未连接'}</strong></div>
- <h3>在运行 ACC 的 Windows 电脑上使用</h3>
- <ol><li>${local?'桌面采集器已启动。':'实时采集需要在 Windows 打开 DTR 采集程序。网页应用支持导入和复盘。'}</li><li>正常连接方向盘和踏板，进入 ACC 驾驶座。请勿同时运行其他 Assetto Corsa 游戏。</li><li>通过起点后跑两个完整有效圈，打开「圈速分析」对比两圈。第一圈也能查看基础数据。</li></ol>
- <div class="actions">${local?'':'<button class="btn primary" data-action="install">'+I('screen',18)+'桌面版</button>'}${link.enabled?btn('断开连接','disconnect','plug'):btn('连接本机','try','plug',local?'primary':'')}${btn('采集诊断','check','pulse')}${link.online?btn('实时仪表','watch','pulse'):''}</div>
- <p>Windows 10 / 11 · x64 · 程序仅在 127.0.0.1:18742 读取遥测。请保留采集窗口。若浏览器限制本机访问，请使用程序自动打开的窗口。</p>
+ modal('connect','连接 ACC',`<div class="connectStatus">${I('plug',22)}<strong id="connectionMsg">${linkTitle()}</strong></div>
+ <p>${linkHint()}</p><div class="actions">${local?connectionActions():localEntry()+btn('导入数据','import','upload')}${local&&link.enabled?btn('断开连接','disconnect','plug'):''}</div>
+ ${local?'<p>Windows · DTR 2.1 &nbsp; / &nbsp; 127.0.0.1:18742</p>':'<p>若本机仪表拒绝连接，请先启动 Windows 版 DTR.exe。</p>'}
  <p class="fine">网页和桌面版分别保存在本机。换设备时请导入 .dtr 备份。</p>`)
 }
 let removing=false
@@ -381,8 +416,8 @@ async function saveArchive(rows,button){
 }
 function manage(filter='all',checked=new Set()){
  if(!list.length){
-  modal('manage','管理数据',`<div class="manageEmpty">${I('history',32)}<h3>还没有本地记录</h3><p>内置演示圈不占用存档空间。导入或跑完一圈后，就能在这里选择要导出或删除的记录。</p>
-  <div class="actions">${btn('导入数据','import','upload','primary')}${btn('CSV 示例','sample','download')}</div></div>`)
+  modal('manage','管理数据',`<div class="manageEmpty">${I('history',32)}<h3>还没有本地记录</h3><p>导入或跑完一圈后，就能在这里选择要导出或删除的记录。</p>
+  <div class="actions">${btn('导入数据','import','upload','primary')}${btn('CSV 模板','sample','download')}</div></div>`)
   return
  }
  const filters=[['all','全部记录'],['session','本次练习'],['invalid','无效圈'],['import','导入的记录']]
@@ -439,7 +474,7 @@ function confirmDelete(laps,cancel=close){
    const {deleted,failed}=await deleteSelected(list,ids)
    list=list.filter(l=>!deleted.has(l.id))
    calCache=null
-   const next=deleted.has(cur.id)?inSession(cur)[0]||list[0]||examples[0]:cur
+   const next=deleted.has(cur?.id)?inSession(cur)[0]||list[0]:cur
    updateLap(next,next===cur&&ref&&!deleted.has(ref.id)?ref:undefined)
    close();render()
    if(failed.size){manage('all',failed);$('#selectedCount').textContent='删除失败 '+failed.size+' 圈'}
@@ -450,7 +485,7 @@ function confirmDelete(laps,cancel=close){
 function showImport(){
  modal('import','导入圈速',`<button data-action="chooseFile" class="drop">${I('upload',32)}<strong>选择文件或拖放到这里</strong><span>.dtr · JSON · CSV</span></button>
  <p>用 .dtr 迁移多圈记录和笔记，或多选单圈 JSON 和模板 CSV。重复的圈会自动跳过。成绩汇总表不含遥测，无法导入。</p><p>CSV 须保留表头，转向用带正负号的原始输入，油门与刹车为 0–100。可选 gear、rpm、sector（0–2）和坐标。暂不支持直接导入 MoTeC 的 .ld 文件。</p>
- <div class="actions">${btn('CSV 示例','sample','download')}${btn('连接 ACC','connect','plug')}</div>`)
+ <div class="actions">${btn('CSV 模板','sample','download')}${btn('连接 ACC','connect','plug')}</div>`)
  $('.drop').ondragover=e=>{e.preventDefault();$('.drop').classList.add('hover')}
  $('.drop').ondragleave=()=>$('.drop').classList.remove('hover')
  $('.drop').ondrop=e=>{e.preventDefault();e.currentTarget.classList.remove('hover');loadFiles([...e.dataTransfer.files])}
@@ -496,7 +531,7 @@ function receive(l){
  if(prior&&prior.session!==l.session){link.session=prior.session;l.session=prior.session}
  list.unshift(l);storeLap(l);compactLap(l)
  if(auto){garageCar=l.car;save('car',garageCar)}
- if(!dlg.open&&(!cur||cur.demo||page==='live'||(page==='analysis'||page==='setup')&&cur===list[1]&&!isPlaying||page==='history'&&cur.session===l.session)){
+ if(!cur||!dlg.open&&(cur.demo||page==='live'||(page==='analysis'||page==='setup')&&cur===list[1]&&!isPlaying||page==='history'&&cur.session===l.session)){
     updateLap(l);render()
  }
  const text='第 '+l.num+' 圈 · '+clock(l.time)+' · '+(l.valid?pct(score(l)):'无效圈')
@@ -507,34 +542,33 @@ function receive(l){
  }
 }
 function connectionState(){
- const state=link.enabled+'|'+link.state+'|'+link.meta?.car+'|'+link.meta?.track+'|'+!!link.frame
+ const state=link.enabled+'|'+link.state+'|'+link.meta?.car+'|'+link.meta?.track+'|'+!!link.frame+'|'+link.problem+'|'+link.winerr+'|'+link.online
  if(lastStatus!==state){
   lastStatus=state;status()
   if(link.meta?.car&&auto){garageCar=model(link.meta.car).id;save('car',garageCar)}
-  if(page==='live')live()
-  if(modalType==='connect'&&dlg.open){if(link.online)showConnect();else if($('#connectionMsg'))$('#connectionMsg').textContent='未找到采集程序，正在重试…'}
+  if(page==='live')live();else if($('.standby'))standby()
+  if(modalType==='connect'&&dlg.open)showConnect()
  }
 }
 function status(){
  const st=$('#status'),con=$('#connection')
- st.className=link.online?'online':cur.demo?'sim':''
- st.textContent=link.enabled?link.online?link.label:'重连中':cur.demo?'演示模式':'本地记录'
- if(page!=='live'&&cur.demo&&link.enabled)st.textContent='演示圈 · '+(link.online?link.label:'重连中')
- con.innerHTML=I('plug',17)+(link.online?'已连接':'连接 ACC')
- con.classList.toggle('primary',!link.online)
+ st.className=link.online?'online':''
+ st.textContent=link.enabled?(link.online?link.label:'重连中'):(cur?'本地记录':local?'未连接':'网页版')
+ con.innerHTML=I('plug',17)+(local?(link.online?'已连接':'连接 ACC'):'连接说明')
+ con.classList.toggle('primary',local&&!link.online)
 }
 function source(){
- modal('source','数据来源',`<p>${cur.demo?'当前为模拟演示数据，不计入你的真实成绩。':device.temporary?'当前不能持久保存圈速，可以导出 JSON。':local?'记录保存在这台电脑的 DTR 文件夹。':'当前数据保存在本机浏览器。'}</p>
- <div class="actions">${btn('蒙扎演示','examples','play')}${list.length?btn('最近记录','real','history'):''}${btn('导入数据','import','upload')}${btn('连接 ACC','connect','plug','primary')}</div>
- <h3>完圈语音</h3><label class="toggle"><input type="checkbox" id="voice" ${voice?'checked':''}>完圈后播报圈速和得分</label><p>使用系统支持的语音，仅在实时采集时播报。</p>`)
+ modal('source','数据来源',`<p>${cur?.demo?'当前为模拟演示数据，不计入你的真实成绩。':device.temporary?'当前不能持久保存圈速，可以导出 JSON。':local?'记录保存在这台电脑的 DTR 文件夹。':'当前数据保存在本机浏览器。'}</p>
+ <div class="actions">${list.length?btn('最近记录','real','history'):''}${btn('导入数据','import','upload')}${btn('连接说明','connect','plug','primary')}</div>
+ ${local?`<h3>完圈语音</h3><label class="toggle"><input type="checkbox" id="voice" ${voice?'checked':''}>完圈后播报圈速和得分</label><p>使用系统支持的语音，仅在实时采集时播报。</p>`:''}`)
 }
 function help(){
  modal('help','使用说明',`<div class="actions">${btn('新手引导','guide','guide')}${btn('导入数据','import','upload')}${btn('管理数据','manage','list')}</div><h3>开始采集</h3><p>打开桌面版后进入 ACC 驾驶座，保持仪表窗口运行。浏览器的本地记录可能随清除网站数据而消失，请及时导出重要圈速。</p>
- <h3>选择参考圈</h3><p>点击顶部圈速切换。默认选择另一圈同车、同赛道、同干湿条件的最快有效圈。新最快圈会和之前的最快圈比较。演示与实跑分开。</p>
+ <h3>选择参考圈</h3><p>点击顶部圈速切换。默认选择另一圈同车、同赛道、同干湿条件的最快有效圈。新最快圈会和之前的最快圈比较。</p>
  <h3>复盘方式</h3><p>点赛道弯号或建议查看曲线和走线。按赛道进度对齐，正值为用时更长。地图显示局部差距，右侧显示完整弯段差距。蒙扎预设弯号为近似位置，其他赛道的 C 编号由转向峰值自动识别，距离按速度积分估算。</p>
  <p>刹车点取达到 10% 的起点，给油点取弯心附近达到 35% 的位置。带刹转向统计刹车 5–80% 且转向输入超过 6% 的重叠时间。转向以游戏输入的百分比示意，推头和甩尾提示仅为线索。</p>
  <h3>评分与换挡</h3><p>AM、Pro、超 Pro 只按圈速计分。换挡时机以两圈同一组挡位的换挡距离比较，只有一圈出现的挡位会单独标记。短于 0.85 秒的反向换挡会被提示。</p>
- <div class="actions">${btn('连接说明','connect','plug')}${btn('评分规则','scores','info')}${btn('语音设置','source','settings')}</div>`)
+ <div class="actions">${btn('连接说明','connect','plug')}${cur?btn('评分规则','scores','info'):''}${btn(local?'语音设置':'数据来源','source','settings')}</div>`)
 }
 function lapMenu(a){
  let isRef=a==='reference'
@@ -545,6 +579,7 @@ function render(){
  pause();clearInterval(liveTimer);expanded='';document.body.classList.remove('locked')
  page=['live','history','garage','setup','tracks'].includes(location.hash.slice(1))?location.hash.slice(1):'analysis'
  $$('nav a').forEach(a=>a.classList.toggle('active',a.dataset.page===page));status()
+ if(!cur&&['analysis','history','setup'].includes(page))return standby()
  if(page==='analysis')analysis();if(page==='history')history();if(page==='garage')garage();if(page==='live')live();if(page==='setup')setupPage();if(page==='tracks')trackPage()
 }
 function go(p){close();if(location.hash==='#'+p)render();else location.hash=p;scrollTo(0,0)}
@@ -584,18 +619,17 @@ function handle(e){
  case 'openHistory':go('history');break
  case 'check':inputCheck();break
  case 'watch':go('live');break
- case 'toGarage':garageCar=model(cur.car).id;category='全部';go('garage');break
- case 'export':modal('export','导出分析圈',`<p>第 ${num(cur.num)} 圈 · ${clock(cur.time)}</p><div class="actions">${btn('完整 JSON','saveLap','download','primary')}${btn('CSV 数据','saveCSV','download')}</div><p>JSON 包含笔记，CSV 适合表格分析。要备份多圈，请在「管理数据」中勾选并导出。</p>${btn('管理数据','manage','list')}`);break
+ case 'toGarage':garageCar=model(page==='live'&&link.frame?link.meta.car:cur?.car||garageCar).id;category='全部';go('garage');break
+ case 'export':if(!cur){manage();break}modal('export','导出分析圈',`<p>第 ${num(cur.num)} 圈 · ${clock(cur.time)}</p><div class="actions">${btn('完整 JSON','saveLap','download','primary')}${btn('CSV 数据','saveCSV','download')}</div><p>JSON 包含笔记，CSV 适合表格分析。要备份多圈，请在「管理数据」中勾选并导出。</p>${btn('管理数据','manage','list')}`);break
  case 'saveLap':exportLap(l||cur);close();break
- case 'saveCSV':case 'sample':saveFile(a==='sample'?'DTR-example.csv':'DTR-Lap-'+num(cur.num)+'.csv',csv(a==='sample'?examples[0]:cur),'text/csv');break
+ case 'saveCSV':case 'sample':saveFile(a==='sample'?'DTR-template.csv':'DTR-Lap-'+num(cur.num)+'.csv',csv(a==='sample'?{rows:[]}:cur),'text/csv');break
  case 'import':showImport();break
  case 'chooseFile':$('#upload').click();break
  case 'install':case 'download': if(!local)desktopMenu();else showConnect();break
  case 'installWeb':awaitInstall();break
  case 'connect':showConnect();break
  case 'disconnect':link.stop();close();notify('已断开，重新连接可继续读取。');break
- case 'try':link.start();showConnect();status();break
- case 'examples':updateLap(examples[0]);go('analysis');break
+ case 'try':if(local)link.start();showConnect();status();break
  case 'real':if(list.length){updateLap(list[0]);go('analysis')}break
  case 'plus':case 'minus':case 'resetZoom':zoom=clamp(a==='resetZoom'?1:zoom+(a==='plus'?.25:-.25),1,3);if(zoom===1)pan=[0,0];$('#zoomRead').textContent=fixed(zoom*100)+'%';drawMap();break
  case 'expandMap':case 'expandChart':expand(a==='expandMap'?'map':'chart');break
@@ -640,11 +674,11 @@ dlg.onclose=()=>{if(!dlg.open)modalType=''}
 dlg.oncancel=e=>{if(removing)e.preventDefault()}
 dlg.onclick=e=>{if(!removing&&e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}}
 list=await openDevice()
-updateLap(list[0]||examples[0])
+updateLap(list[0])
 if(local&&!location.hash)historyReplace()
 function historyReplace(){window.history.replaceState(null,'','#live')}
-render()
 if(local)link.start()
+render()
 if(unreadable)notify('有存档未能读取，原文件已保留。',8000)
 else if(device.temporary)notify('当前不能持久保存圈速，可以导出 JSON。',6500)
 
@@ -700,7 +734,7 @@ function trackPage(){
    const time=target({track:t.id,car:car.id,wet:trackWet,demo:false},level,custom)
    return `<tr data-track="${t.id}" data-pack="${t.pack}" data-action="trackDetail"><td><button class="trackName">${t.cn}</button><small>${lang==='zh-CN'?t.en:t.id.toUpperCase().replaceAll('_',' ')}</small></td><td>${t.country}</td><td>${fixed(t.km,2)} km</td><td>${packs[t.pack]}</td><td>${time?clock(time):'自定义'}</td><td class="${fast?'green':''}">${fast?clock(fast.time):'—'}</td><td>${l.length?'查看 '+l.length+' 圈':'设置目标'}</td></tr>`
  }).join('')}</tbody></table></div>
- <div class="noteRow"><p>实跑全圈后按 ACC 坐标绘制走线。除蒙扎预设弯号外，其余弯道按转向自动编号。赛道库只统计你的本地记录，演示圈不参与。</p></div></div>${footer()}`
+ <div class="noteRow"><p>实跑全圈后按 ACC 坐标绘制走线。除蒙扎预设弯号外，其余弯道按转向自动编号。赛道库只统计你的本地记录。</p></div></div>${footer()}`
  const filter=()=>{
    const q=$('#trackSearch').value.trim().toLowerCase()
    $$('[data-track]').forEach(r=>r.hidden=(trackPack!=='all'&&r.dataset.pack!==trackPack)||!((r.textContent+r.dataset.track).toLowerCase().includes(q)))
@@ -714,7 +748,7 @@ function trackDetail(id){
  <h3>自定义这辆车的超 Pro 目标</h3><div class="formline"><input aria-label="目标圈速" id="trackTime" value="${base?clock(base):''}" placeholder="1:46.700">${btn('保存目标','saveTrack','check','primary')}${custom[key]?btn('恢复','resetTrack'):''}</div><p class="error" id="trackError"></p>
  <p>${standard(l)?'默认采用 ACC GT3 干地参考。':'当前组合需要自设目标。'} 目标按车型、赛道和干湿条件单独保存，AM 和 Pro 档自动换算。</p>
  <h3>本车的本地记录</h3>${ls.slice(0,10).map(z=>`<button data-id="${z.id}" data-action="lapClick" class="lapChoice"><span>第 ${z.num} 圈 · ${z.valid?pct(score(z)):'无效'}</span><b>${clock(z.time)}</b></button>`).join('')||'<p>暂无本车记录，开始练习后自动识别赛道并生成地图。</p>'}
- <div class="actions">${btn('开始采集','connect','plug')}${btn('导入圈速','import','upload')}${id==='monza'?btn('蒙扎演示','examples','play'):''}</div>`)
+ <div class="actions">${btn('开始采集','connect','plug')}${btn('导入圈速','import','upload')}</div>`)
  const saveVal=(value)=>{
    if(value)custom[key]=value;else delete custom[key]
    save('targets',custom);trackPage();trackDetail(id)
@@ -734,14 +768,15 @@ function inputCheck(){
   if(!box||!dlg.open||modalType!=='check')return
   const f=link.frame
   if(!link.enabled||!link.online||link.state!==2||!f||Date.now()-link.lastTick>2000){
-   box.innerHTML=`<h3>无实时数据 · ${link.enabled?link.label:'尚未连接'}</h3>`
+   box.innerHTML=`<h3>${linkTitle()}</h3><p>${linkHint()}</p>`
   }else{
    const digits=[['油门','g'],['刹车','b'],['转向','s'],['离合','clutch'],['TC · tc','tcRaw'],['ABS · abs','absRaw'],['TC · tcInAction','tcFlag'],['ABS · absInAction','absFlag']]
    box.innerHTML=`<h3 class="green">ACC · ${esc(link.meta.car)} · ${esc(link.meta.track)}</h3><p>已接收采样 · ${link.count}</p>
    <table class="compact"><thead><tr><th>数据</th><th>当前值</th><th>峰值</th></tr></thead><tbody>${digits.map(([label,key])=>`<tr><td>${label}</td><td>${fixed(f[key],3)}</td><td>${fixed(link.peaks[key],3)}</td></tr>`).join('')}</tbody></table>
    <p>TC / ABS 设定 · ${f.tcLevel} / ${f.absLevel}　 TC2 · ${f.tcCut}　 BB · ${fixed(f.bb,1)}%　 MAP · ${f.map}</p><p>${fixed(f.v)} km/h · ${fixed(f.rpm)} rpm · ${f.gear===0?'N':f.gear===-1?'R':f.gear} · ${fixed(f.p*100,1)}%</p>`
   }
-  setTimeout(refresh,200)
+  box.insertAdjacentHTML('beforeend','<p class="fine">DTR 2.1 · 127.0.0.1:18742 · '+(link.online?'已连接':'未连接')+(link.online&&Number.isInteger(link.mapped)?' · ACC '+link.mapped+'/3':'')+(link.winerr?' · Windows '+link.winerr:'')+(link.http?' · HTTP '+link.http:'')+'</p>')
+  setTimeout(refresh,250)
  }
  refresh()
 }

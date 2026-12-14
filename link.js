@@ -7,22 +7,28 @@ export function unpack(r){
 }
 export class Link{
  constructor(onLap,onState){
-  this.onLap=onLap;this.onState=onState;this.enabled=false;this.online=false;this.run='';this.after=0;this.rec=new Recorder();this.state=-1;this.session='';this.epoch=0;this.lastTick=0;this.count=0;this.peaks={}
+  this.onLap=onLap;this.onState=onState;this.enabled=false;this.online=false;this.run='';this.after=0;this.rec=new Recorder();this.state=-1;this.session='';this.epoch=0;this.lastTick=0;this.count=0;this.peaks={};this.problem='';this.winerr=0;this.http=0
  }
  get label(){return ['等待 ACC','回放暂停采集','采集中','游戏已暂停','等待进入赛道','等待游戏数据'][this.state]||'未连接'}
- start(){if(this.enabled)return;if(!this.run)this.fresh=true;this.enabled=true;this.poll(++this.epoch)}
- stop(){this.enabled=false;this.epoch++;this.online=false;this.state=-1;this.onState(this)}
+ start(){if(this.enabled)return;this.fresh=true;this.problem="";this.enabled=true;this.poll(++this.epoch)}
+ stop(){this.enabled=false;this.epoch++;this.online=false;this.problem="";this.frame=null;this.rec.reset();this.state=-1;this.onState(this)}
  async poll(token){
    if(!this.enabled||token!==this.epoch)return
-   let wait=1100
+   let wait=1100,problem="本机采集端未响应",http=0
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),3000)
    try{
-     const resp=await fetch(api+'/frames?after='+this.after,{signal:controller.signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'})
+     const resp=await fetch(api+(this.fresh&&local?'/health':'/frames?after='+this.after),{signal:controller.signal,credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'})
+     if(!resp.ok){http=Number(resp.status)||0;problem='采集请求失败';throw Error()}
+     problem='采集数据格式错误'
      const buf=await resp.json()
      if(token!==this.epoch)return
-     if(!resp.ok||buf.api!==1||!Array.isArray(buf.frames))throw Error()
+     if(buf.api!==1||!Array.isArray(buf.frames)||!Number.isInteger(buf.state)||buf.state<0||buf.state>5||
+        ![buf.start,buf.end,buf.total].every(n=>Number.isSafeInteger(n)&&n>=0)||buf.end-buf.start!==buf.frames.length||buf.total<buf.end||
+        typeof buf.run!=='string'||typeof buf.car!=='string'||typeof buf.track!=='string'||buf.frames.some(r=>!Array.isArray(r)||r.length!==53))throw Error()
+     this.problem='';this.mapped=buf.mapped;this.winerr=Number(buf.winerr)||0;this.http=0
+     problem='遥测处理异常'
      if(this.run!==buf.run&&this.run){
-       this.run=buf.run;this.after=0;this.rec.reset();this.session='';this.frame=null;wait=0
+       this.run=buf.run;this.after=0;this.rec.reset();this.session='';this.frame=null;this.meta=null;this.online=false;this.state=-1;wait=0
      }else{
       this.run=buf.run
       if(this.fresh){
@@ -46,7 +52,7 @@ export class Link{
       if(buf.frames.length)this.lastTick=Date.now()
       wait=buf.total>buf.end?0:buf.state===2?60:450
      }
-   }catch(e){if(token!==this.epoch)return;this.online=false;this.state=-1;wait=1600}
+   }catch(e){if(token!==this.epoch)return;this.problem=e?.name==='AbortError'?'采集请求超时':problem;this.http=http;this.winerr=0;this.online=false;this.state=-1;this.frame=null;wait=1200}
    finally{clearTimeout(timer);if(token===this.epoch){setTimeout(()=>this.poll(token),wait);this.onState(this)}}
  }
 }

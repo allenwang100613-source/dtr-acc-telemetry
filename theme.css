@@ -318,3 +318,24 @@ label.manageRow:hover{background-color:#ffffff08}
 @media(max-width:670px){#guide{margin-top:13px}.tourBody{padding-block:12px}.tourCopy p{font-size:.915rem}.tourSteps{gap:19px}.tourControls .btn{padding-inline:10px;font-size:.84rem}.tourControls .tourBack{font-size:.85rem}.tourControls .link{font-size:.8rem}.manageRow{padding:11px;gap:10px}.recordTime{font-size:18px}.manageFoot .btn,.historyActions .btn{padding:0 10px;font-size:.84rem}.historyActions{gap:8px}.record .panelhead .select,.record .panelhead select{width:100%}.tools #guideButton{width:33px;height:33px}}
 @media(max-width:545px){.tools [data-action=import],.tools #desktop{display:none!important}.tools #connection{padding-inline:6px}.tools .locale-picker select{max-width:70px}.tools #status{font-size:11px;max-width:54px}.tourSteps i{display:none}.tourSteps{justify-content:space-between;gap:12px}.tourSteps button{font-size:.84rem}.tourControls .btn:first-child .icon{display:none}.tourControls{gap:9px}.bar .logo{margin-right:auto}}
 @media(max-width:375px){.tools #status{display:none}.recordName b{font-size:14px}.manageRow{padding:9px;gap:7px}.manageFoot .actions{gap:6px}}
+
+/* Empty garage — no generated laps or placeholder driver scores. */
+.standby{display:grid;grid-template-columns:1.12fr 1fr;align-items:center;isolation:isolate;background:radial-gradient(ellipse at 78% 45%,#1c334454,transparent 43%),linear-gradient(110deg,#171c24,#101318 76%)}
+.standby:before{content:"";position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(112deg,transparent 0 38px,#739ee412 38px 39px);mask-image:linear-gradient(90deg,transparent 25%,black)}
+.readyText{padding:clamp(38px,6vw,100px) 0 clamp(38px,6vw,100px) clamp(30px,5vw,84px)}
+.readyState{font:700 14px var(--strong);letter-spacing:2.1px;color:#b2bece;display:flex;align-items:center;gap:12px}
+.readyState i{height:9px;width:9px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 5px #ffb45718}
+.readyState i.ok{background:var(--green);box-shadow:0 0 0 5px #3edca218}
+.readyText h1{font-size:clamp(32px,3.65vw,64px);letter-spacing:-1px;margin:18px 0 12px;overflow-wrap:anywhere}
+.readyText p{font-size:clamp(15px,1.06vw,20px);max-width:38em}
+.readyText .actions{margin-top:26px;display:flex;flex-wrap:wrap;gap:12px}
+.readyText .btn,.actions a.btn{display:inline-flex;align-items:center;min-height:42px;height:auto;padding:10px 17px;text-align:center}
+.standbyLogo{margin:auto;width:76%;display:grid;justify-items:center;gap:12px;transform:rotate(-4deg)}
+.standbyLogo img{display:block;width:90%;max-width:410px;filter:drop-shadow(0 9px 18px #0008)}
+.standbyLogo span{font:italic 800 clamp(15px,1.55vw,25px) Barlow,sans-serif;letter-spacing:.15em;white-space:nowrap}
+.standbyLogo em{color:var(--red);font-style:inherit}
+.readyStats{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,1fr);background:#0c0f14a8;border-top:1px solid var(--border);padding:24px 0}
+.readyStats div{display:grid;gap:5px;padding:0 14%;border-right:1px solid var(--border);overflow-wrap:anywhere}
+.readyStats div:last-child{border:0}.readyStats span{color:var(--sub);font-size:14px}.readyStats strong{font:700 21px/1.3 var(--strong)}
+@media(max-width:760px){.standby{grid-template-columns:1fr}.standbyLogo{display:none}.readyText{padding:34px 22px}.readyStats div{padding:0 12px}.readyStats span{font-size:12px}.readyStats strong{font-size:16px}.readyState{letter-spacing:1px;font-size:12px}.readyText .actions{gap:8px}.readyText .btn{padding:9px 12px;flex:1 1 auto}}
+#guide:not([hidden]) + #app .standby{margin-top:var(--gap)}

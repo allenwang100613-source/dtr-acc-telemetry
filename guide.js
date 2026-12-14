@@ -1,9 +1,9 @@
 import {icon} from './icons.js'
 
 const steps=[
- ['圈速分析','点地图上的弯号，查看刹车、转向和给油建议。换成自己的数据后，选同车、同赛道、相同干湿条件的两圈对比。','蒙扎演示','examples','map'],
- ['导入数据','点「导入数据」，选择或拖入 DTR 存档、单圈 JSON 或模板 CSV。可多选。第一次使用可以下载 CSV 示例，再把它拖回来。','导入数据','import','upload'],
- ['导出数据','在「圈速记录」打开「管理数据」，勾选要带走的圈，点「导出所选」。换设备时导入这个 .dtr 文件。单圈也可在曲线下方导出 JSON 或 CSV。','导出','export','download'],
+ ['开始采集','用 Windows 版 DTR.exe 采集。跑完后在「圈速记录」里选择「管理数据」，导出 .dtr 文件，再到这里导入。','连接说明','connect','plug'],
+ ['导入数据','点「导入数据」，选择或拖入 DTR 存档、单圈 JSON 或模板 CSV。可多选。','导入数据','import','upload'],
+ ['导出数据','在「圈速记录」打开「管理数据」，勾选要带走的圈，点「导出所选」。换设备时导入这个 .dtr 文件。单圈也可在曲线下方导出 JSON 或 CSV。','管理数据','manage','download'],
  ['清理记录','打开「管理数据」，筛选本次练习或无效圈，勾选后点「删除所选」。确认前可以先导出备份。已下载的文件不受影响。','管理数据','manage','list']
 ]
 export function initGuide(get,save){
@@ -22,7 +22,7 @@ export function initGuide(get,save){
    <div class="tourCopy" aria-live="polite"><p>${text}</p>${index===0?'<small>记录自动保存在本机，右上角可随时重看引导。</small>':''}</div>
    <div class="tourControls">
     <button class="btn" data-action="${key}">${icon(glyph,17)}${action}</button>
-    ${index===1?'<button class="link" data-action="sample">CSV 示例</button>':''}
+    ${index===1?'<button class="link" data-action="sample">CSV 模板</button>':''}
     ${index?'<button data-step="'+(index-1)+'" class="tourBack">上一步</button>':''}
     ${index===steps.length-1?'<button class="btn primary" data-done>完成引导</button>':'<button class="btn primary" data-step="'+(index+1)+'">下一步</button>'}
    </div>
