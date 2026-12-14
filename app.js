@@ -57,7 +57,7 @@ function showUpdateGuide(){
    <h3><span>01</span>直接更新 <small>推荐</small></h3>
    <p>适用于同一台电脑、同一个 Windows 用户。</p>
    <ol>
-    <li>关闭旧版 DTR。</li>
+    <li>关闭旧版 DTR，或者删除旧版 DTR 的解压文件夹。</li>
     <li>下载新版 ZIP，全部解压到新文件夹。</li>
     <li>打开新版 DTR.exe。</li>
     <li>点击「圈速记录」，检查之前的数据。</li>

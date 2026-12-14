@@ -21,7 +21,7 @@ AM 的满分目标保持为原基准的 104%，每慢 1% 扣 5 分。Pro 和超 
 直接更新|Update on this PC|Actualizar en este equipo|Auf diesem PC aktualisieren|同じ PC で更新|이 PC에서 업데이트
 推荐|Recommended|Recomendado|Empfohlen|おすすめ|권장
 适用于同一台电脑、同一个 Windows 用户。|Use this method on the same PC with the same Windows user account.|Usa este método en el mismo equipo y con la misma cuenta de Windows.|Für denselben PC und dasselbe Windows-Benutzerkonto.|同じ PC で同じ Windows ユーザーを使う場合の手順です。|같은 PC에서 같은 Windows 사용자 계정을 사용할 때 적용됩니다.
-关闭旧版 DTR。|Close the old version of DTR.|Cierra la versión anterior de DTR.|Schließe die alte Version von DTR.|旧版の DTR を終了します。|이전 버전의 DTR을 종료하세요.
+关闭旧版 DTR，或者删除旧版 DTR 的解压文件夹。|Close the old version of DTR or delete the folder you extracted it to.|Cierra la versión anterior de DTR o elimina la carpeta donde la descomprimiste.|Schließe die alte Version von DTR oder lösche den Ordner, in den du sie entpackt hast.|旧版の DTR を終了するか、旧版の ZIP を展開したフォルダーを削除します。|이전 버전의 DTR을 종료하거나 이전 버전의 압축을 푼 폴더를 삭제하세요.
 下载新版 ZIP，全部解压到新文件夹。|Download the new ZIP and extract all files to a new folder.|Descarga el nuevo ZIP y extrae todos los archivos en una carpeta nueva.|Lade die neue ZIP-Datei herunter und entpacke alle Dateien in einen neuen Ordner.|新版の ZIP をダウンロードし、新しいフォルダーにすべて展開します。|새 ZIP 파일을 다운로드하고 새 폴더에 모두 압축 해제하세요.
 打开新版 DTR.exe。|Open DTR.exe in the new folder.|Abre DTR.exe en la carpeta nueva.|Öffne DTR.exe im neuen Ordner.|新しいフォルダーの DTR.exe を開きます。|새 폴더에서 DTR.exe를 여세요.
 点击「圈速记录」，检查之前的数据。|Open Lap history and check your previous laps.|Abre Historial y comprueba tus vueltas anteriores.|Öffne den Verlauf und prüfe deine bisherigen Runden.|「ラップ履歴」を開き、以前の記録を確認します。|‘랩 기록’을 열고 이전 기록을 확인하세요.
