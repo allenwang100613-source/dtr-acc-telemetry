@@ -6,7 +6,7 @@ let setupKey='tcLevel'
 import {at,clamp,clock,progressAt,officialTime,delta,fixed,best,same,compare,circuitName,isMonza,uid,group,parseFile,csv,plane,distance} from './engine.js'
 import {cars,model,carName,calibration} from './cars.js'
 import {icon as I} from './icons.js'
-import {levels,standard,scoreKey,target,grade,summary,gt3} from './score.js'
+import {levels,standard,scoreKey,target,grade,summary,gt3,paceBand,rangeLabel,comparisons} from './score.js'
 import {spark,trackMap,curves,channels} from './plots.js'
 import {shifts,ideal,sectors,metrics} from './shifts.js'
 import {device,openDevice,db,compactLap,unreadable,backup,restore,duplicate,deleteSelected} from './vault.js'
@@ -69,6 +69,17 @@ function compatible(l=cur){return all().filter(a=>same(a,l))}
 function inSession(l=cur){return l?compatible(l).filter(a=>a.session===l.session):[]}
 function score(l=cur){return grade(l,level,custom)}
 function ave(l=cur){return summary(inSession(l),level,custom)}
+const lapChange=l=>l&&l.kind!=='timing'?comparisons(inSession(l)).get(l):null
+function changeMark(change,seconds=true){
+ if(!change)return '<span class="vsValue muted">—</span>'
+ const sign=change.value===100?'':change.value>100?'green':'red'
+ return `<span class="vsValue ${sign}">${change.estimated?'≈ ':''}${pct(change.value)}</span>${seconds?`<small>${delta(change.delta)} s</small>`:''}`
+}
+const bandTime=t=>clock(t).replace(/(\.\d{2})0$/,'$1')
+const bandText=band=>!band?'—':band.fast===band.slow?clock(band.fast):bandTime(band.fast)+' – '+bandTime(band.slow)
+function bandRows(l){
+ return `<div class="bandRows">${levels.map(([name],i)=>`<div class="bandRow ${level===i?'chosen':''}"><b>${name}</b><span>${rangeLabel(i)}</span><strong>${bandText(paceBand(l,i,custom))}</strong></div>`).join('')}</div>`
+}
 function calibrationFor(l){
  const laps=compatible(l).filter(k=>k.valid).sort((a,b)=>b.stamp-a.stamp)
  let key=JSON.stringify([group(l),laps.map(r=>r.id)])
@@ -101,7 +112,8 @@ function overview(){
  return `<div class="overview">${trackTitle(cur)}<div class="pair">
  ${lapBtn(cur,'current','分析圈')}${ref&&cur.valid?ico('swap','swap','交换两圈','swap'):''}${lapBtn(ref,'reference','参考圈')}</div>
  <div class="delta"><span>圈速差</span><strong class="${color(d)}">${ref?delta(d)+'<small> s</small>':'—'}${spark(cur,ref)}</strong></div>
- <div class="scoreCard">${ratingButton(cur)}<button class="average" data-action="openHistory"><span>本次平均</span><strong>${pct(ave().avg)}</strong></button></div></div>`
+ <div class="scoreCard">${ratingButton(cur)}<button class="average" data-action="openHistory"><span>本次平均</span><strong>${pct(ave().avg)}</strong></button>
+ <button class="vsLine" data-action="openHistory"><span>较上一圈</span>${changeMark(lapChange(cur),false)}</button></div></div>`
 }
 function mapCard(){
  const items=[...(ref?[['delta','圈速差']]:[]),['v','车速'],['inputs','踏板输入'],...(ref&&plane(cur.rows)&&plane(ref.rows)?[['line','走线对比']]:[])]
@@ -230,14 +242,16 @@ function footer(){return `<footer><span>DOWN TO TOP RACING · DTR 2.1 · ${local
 function levelsBar(){return `<div class="segment level">${levels.map(([n],i)=>`<button class="${level===i?'active':''}" data-action="level" data-level="${i}">${n}</button>`).join('')}</div>`}
 const stats=items=>items.map(([n,v])=>`<div><span>${n}</span><strong>${v}</strong></div>`).join('')
 function showScores(l=cur){
- const t=target(l,level,custom),key=scoreKey(l),avg=ave(l),has=standard(l)
+ const key=scoreKey(l),avg=ave(l),has=standard(l,level)
  modal('scores','圈速评分',`<p>${esc(circuitName(l.track))} · ${esc(carName(l.car))} · ${l.wet?'湿地':'干地'}</p>${levelsBar()}
- <div class="summary smallSummary">${stats([['目标圈速',clock(t)],['本圈评分',pct(score(l))],['本次平均',pct(avg.avg)]])}</div>
+ <div class="summary smallSummary">${stats([['本圈评分',pct(score(l))],['较上一圈',changeMark(lapChange(l),false)],['本次平均',pct(avg.avg)]])}</div>
+ ${bandRows(l)}
+ <p class="paceHelp">对比分以相邻的上一圈为 100%。本圈用时减少 2% 得 102%，增加 2% 得 98%。仅比较同场次、同车、同赛道、同干湿条件的连续有效圈。</p>
  <h3>${custom[key]?'自定义基准':has?'ACC · GT3 干地基准':'设置同条件基准'}</h3>
- <p>${has?'GT3 干地基准取自 Sim Racing Alliance 的 ACC GT3 Hot Lap 参考表，取到 0.1 秒。不同车型、油量和赛道条件会影响速度。':'这组车型、赛道或天气没有内置基准。请填入同条件快速有效圈的时间，再开始评分。'}</p>
- <form id="baseForm"><label for="baseTime">超 Pro 目标时间（分:秒.毫秒）</label><div class="formline"><input id="baseTime" required maxlength="10" placeholder="1:46.700" value="${custom[key]||has?clock(custom[key]||has):''}"><button class="btn primary" type="submit">保存</button></div><div class="error" id="badTime"></div></form>${custom[key]?btn('恢复默认','restore'):''}
+ <p>${custom[key]?'自定义基准适用于此车、赛道和干湿条件下的三档评分。':has?'AM 沿用原来的 GT3 参考时间。Pro 和超 Pro 采用 2026-05-06 的 Top 8 平均圈速表。':'这组车型、赛道或天气没有内置基准。请填入同条件快速有效圈的时间，再开始评分。'}</p>
+ <form id="baseForm"><label for="baseTime">100% 基准圈速（分:秒.毫秒）</label><div class="formline"><input id="baseTime" required maxlength="10" placeholder="${has?clock(has):'1:40.000'}" value="${custom[key]?clock(custom[key]):''}"><button class="btn primary" type="submit">保存</button></div><div class="error" id="badTime"></div></form>${custom[key]?btn('恢复默认','restore'):''}
  <h3>如何计算</h3>
- <p>AM、Pro、超 Pro 的满分目标分别是基准时间的 104%、102%、100%。每比所选目标慢 1%，扣 5 分，得分限制在 0% 到 100%。本次平均取同一场次已评分有效圈的算术平均。</p>
+ <p>AM 的满分目标保持为原基准的 104%，每慢 1% 扣 5 分。Pro 和超 Pro 的区间快端为 100 分，慢端为 95 分，区间外按相同斜率计算。档位分限于 0–100%，本次平均只计有效的档位分。</p>
  <p>练习评分只衡量圈速。无效圈不计分，走线与操作单独分析。三档由本站定义，不代表官方车手评级。</p>${btn('查看每圈得分','openHistory','history')}`)
  $('#baseForm').onsubmit=e=>{
   e.preventDefault()
@@ -272,7 +286,7 @@ function history(){
   app.innerHTML=`<div class="pagetitle"><h1>圈速记录</h1><div class="right">${btn('导入数据','import','upload')}${btn('管理数据','manage','list','primary')}</div></div>${timeRows()}${footer()}`
   return
  }
- const ls=inSession().sort((a,b)=>a.num-b.num||a.stamp-b.stamp)
+ const ls=inSession().sort((a,b)=>a.num-b.num||a.stamp-b.stamp),versus=comparisons(ls),band=paceBand(cur,level,custom)
  const sessions=new Map()
  for(let l of all()){
   let key=l.session+group(l)
@@ -283,11 +297,12 @@ function history(){
  <section class="panel record"><div class="panelhead">${select('session','选择场次',[...sessions.values()].map(l=>[l.id,(l.demo?'演示练习':new Date(l.stamp).toLocaleString(lang,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}))+' · '+circuitName(l.track)+' · '+carName(l.car)+(l.wet?' · 湿地':'')]),[...sessions.values()].find(l=>l.session===cur.session&&same(l,cur))?.id)}
  <div class="right">${levelsBar()}${ico('info','scores','查看评分规则')}</div></div>
  <div class="summary">${stats([['本次平均',pct(avg.avg)],['有效圈数',ls.filter(l=>l.valid).length+' / '+ls.length],['最快圈',clock(fast?.time)],['理论最快圈',clock(parts?.reduce((a,b)=>a+b,0))],['本档满分目标',clock(target(cur,level,custom))]])}</div>
+ <div class="paceInfo">${band?`<span><b>${levels[level][0]} · ${rangeLabel(level)}</b>　${bandText(band)}</span>`:''}<span>较上一圈高于 100% 表示更快，低于 100% 表示更慢。</span></div>
  ${!target(cur,level,custom)?'<div class="notice">此组合没有默认评分基准。 <button class="link" data-action="scores">设置目标圈速</button></div>':''}
- <div class="scroll"><table class="history"><thead><tr><th>圈次</th><th>圈速</th><th>与最快圈差距</th><th>S1</th><th>S2</th><th>S3</th><th>${levels[level][0]} 评分</th><th>操作</th></tr></thead>
+ <div class="scroll"><table class="history"><thead><tr><th>圈次</th><th>圈速</th><th>较上一圈</th><th>与最快圈差距</th><th>S1</th><th>S2</th><th>S3</th><th>${levels[level][0]} 评分</th><th>操作</th></tr></thead>
  <tbody>${ls.map(l=>{
   let sec=sectors(l),s=score(l)
-  return `<tr class="${cur.id===l.id?'currentRow':''}" data-id="${l.id}"><td>第 ${num(l.num)} 圈 ${l.valid?'':'<em class="red">无效</em>'}</td><td class="${l===fast?'green':''}">${l.estimated?'≈ ':''}${clock(l.time)}</td><td>${l===fast?'<span class="green">最快圈</span>':fast?delta(l.time-fast.time)+' s':'—'}</td>${[0,1,2].map(k=>`<td class="${sec&&sec[k]===parts?.[k]?'green':''}">${sec?fixed(sec[k],3):'—'}</td>`).join('')}<td><div class="scorenum">${pct(s)}<i style="--value:${s||0}%"></i></div></td><td><div class="actions">${btn('分析','lapClick')}${ico('download','saveLap','导出该圈')}${list.includes(l)?ico('trash','remove','删除此圈'):''}</div></td></tr>`}).join('')}</tbody></table></div>
+  return `<tr class="${cur.id===l.id?'currentRow':''}" data-id="${l.id}"><td>第 ${num(l.num)} 圈 ${l.valid?'':'<em class="red">无效</em>'}</td><td class="${l===fast?'green':''}">${l.estimated?'≈ ':''}${clock(l.time)}</td><td class="vsCell">${changeMark(versus.get(l))}</td><td>${l===fast?'<span class="green">最快圈</span>':fast?delta(l.time-fast.time)+' s':'—'}</td>${[0,1,2].map(k=>`<td class="${sec&&sec[k]===parts?.[k]?'green':''}">${sec?fixed(sec[k],3):'—'}</td>`).join('')}<td><div class="scorenum">${pct(s)}<i style="--value:${s||0}%"></i></div></td><td><div class="actions">${btn('分析','lapClick')}${ico('download','saveLap','导出该圈')}${list.includes(l)?ico('trash','remove','删除此圈'):''}</div></td></tr>`}).join('')}</tbody></table></div>
  <div class="noteRow"><p>有效圈圈速标准差 ${fixed(stability(ls),3)} s，数值越低越稳定。平均分包含 ${avg.count} 个有效评分。理论最快圈由本次各扇区的最佳时间相加得出。分段来自遥测采样，≈ 表示估算圈速。</p>${btn('评分设置','scores','settings')}</div></section>${timeRows()}${footer()}`
 }
 function garage(){
@@ -322,7 +337,7 @@ function live(){
  const recent=sim?cur:list.find(l=>l.session===link.session)
  const last=sim?cur:all().find(l=>l.session===link.session)
  app.innerHTML=`<div class="pagetitle">${trackTitle(meta)}<div class="right"><span class="${sim?'orange':'green'}">${titleText}</span>${!sim?btn('采集诊断','check','pulse'):''}${sim?btn(demoMoving?'暂停回放':'继续回放','demoPause',demoMoving?'pause':'play'):''}${ico('expand','full','全屏仪表')}</div></div>
- <section class="panel summary liveTop"><div><span>当前圈 <i id="lapNo"></i></span><strong id="lapT"></strong></div><div><span>与参考圈差距</span><strong id="liveDelta">—</strong></div>${stats([['参考圈',clock(b?.time)],['上一圈评分',recent?.kind==='timing'?'—':last?pct(score(last)):'—'],['本次平均',last?pct(ave(last).avg):'—']])}</section>
+ <section class="panel summary liveTop"><div><span>当前圈 <i id="lapNo"></i></span><strong id="lapT"></strong></div><div><span>与参考圈差距</span><strong id="liveDelta">—</strong></div>${stats([['参考圈',clock(b?.time)],['上一圈评分',recent?.kind==='timing'?'—':last?pct(score(last)):'—'],['较上一圈',changeMark(lapChange(recent),false)],['本次平均',last?pct(ave(last).avg):'—']])}</section>
  <div class="liveGrid"><section class="panel dashboard"><div class="rpmline"><i id="revbar"></i></div>
  <div class="dashNum"><strong id="speedNow"></strong><span>km/h</span><b id="gearNow"></b><span><strong id="revNow"></strong>rpm</span></div>
  <div class="pedals"><div class="wheelWrap">${I('wheel',108)}<b id="steering"></b><span>转向输入</span></div><div>${[['g','油门'],['b','刹车'],['clutch','离合']].map(([k,n])=>`<div class="pedal"><span>${n}</span><div><i id="ped-${k}"></i></div><b id="val-${k}"></b></div>`).join('')}</div></div>
@@ -553,7 +568,8 @@ function receive(l){
  if(!cur||!dlg.open&&(cur.demo||page==='live'||(page==='analysis'||page==='setup')&&cur===all()[1]&&!isPlaying||page==='history'&&(cur.session===l.session||cur===all()[1]))){
     updateLap(l);render()
  }
- const text='第 '+l.num+' 圈 · '+clock(l.time)+' · '+(l.valid?pct(score(l)):'无效圈')
+ const change=lapChange(l)
+ const text='第 '+l.num+' 圈 · '+clock(l.time)+' · '+(l.valid?pct(score(l)):'无效圈')+(change?' · 较上一圈 '+(change.estimated?'≈ ':'')+pct(change.value):'')
  notify(text)
  if(voice&&window.speechSynthesis){
   const u=new SpeechSynthesisUtterance(T('第 '+l.num+' 圈')+', '+(l.valid?fixed(l.time,2)+' '+T('秒')+(score(l)!=null?', '+T('得分')+' '+score(l)+'%':''):T('无效圈')))
@@ -586,7 +602,7 @@ function help(){
  <h3>选择参考圈</h3><p>点击顶部圈速切换。默认选择另一圈同车、同赛道、同干湿条件的最快有效圈。新最快圈会和之前的最快圈比较。</p>
  <h3>复盘方式</h3><p>点赛道弯号或建议查看曲线和走线。按赛道进度对齐，正值为用时更长。地图显示局部差距，右侧显示完整弯段差距。蒙扎预设弯号为近似位置，其他赛道的 C 编号由转向峰值自动识别，距离按速度积分估算。</p>
  <p>刹车点取达到 10% 的起点，给油点取弯心附近达到 35% 的位置。带刹转向统计刹车 5–80% 且转向输入超过 6% 的重叠时间。转向以游戏输入的百分比示意，推头和甩尾提示仅为线索。</p>
- <h3>评分与换挡</h3><p>AM、Pro、超 Pro 只按圈速计分。换挡时机以两圈同一组挡位的换挡距离比较，只有一圈出现的挡位会单独标记。短于 0.85 秒的反向换挡会被提示。</p>
+ <h3>评分与换挡</h3><p>对比分以相邻的上一圈为 100%。本圈用时减少 2% 得 102%，增加 2% 得 98%。仅比较同场次、同车、同赛道、同干湿条件的连续有效圈。</p><p>AM、Pro、超 Pro 只按圈速计分。换挡时机以两圈同一组挡位的换挡距离比较，只有一圈出现的挡位会单独标记。短于 0.85 秒的反向换挡会被提示。</p>
  <div class="actions">${btn('连接说明','connect','plug')}${cur?btn('评分规则','scores','info'):''}${btn(local?'语音设置':'数据来源','source','settings')}</div>`)
 }
 function lapMenu(a){
@@ -666,7 +682,14 @@ function handle(e){
  case 'moreShifts':showAllShifts=!showAllShifts;drawShifts();break
  case 'seekShift':detail=false;progress=Number(el.dataset.p);picked=corners.find(c=>progress>=c.lo&&progress<c.hi)||picked;if(picked&&Math.abs(progress-picked.p)*cur.len<300)detail=true;if(!channelKeys.includes('gear'))channelKeys.push('gear');if(!channelKeys.includes('rpm'))channelKeys.push('rpm');rechart();$('#charts').scrollIntoView({behavior:'smooth'});break
  case 'lapClick':updateLap(l);go('analysis');break
- case 'report':saveFile('DTR-session.csv','lap,time_s,valid,S1_s,S2_s,S3_s,AM_pct,Pro_pct,SuperPro_pct\n'+inSession().sort((a,b)=>a.num-b.num).map(l=>[l.num,l.time,+l.valid,...(sectors(l)||['','','']),...levels.map((_,i)=>grade(l,i,custom))].join(',')).join('\n'),'text/csv');break
+ case 'report':{
+  const laps=inSession().sort((a,b)=>a.num-b.num),versus=comparisons(laps)
+  const rows=laps.map(l=>{
+   const change=versus.get(l)
+   return [l.num,l.time,+l.valid,...(sectors(l)||['','','']),...levels.map((_,i)=>grade(l,i,custom)),change?.value,change?.delta.toFixed(3)].join(',')
+  })
+  saveFile('DTR-session.csv','lap,time_s,valid,S1_s,S2_s,S3_s,AM_pct,Pro_pct,SuperPro_pct,vs_previous_pct,vs_previous_s\n'+rows.join('\n'),'text/csv');break
+ }
  case 'remove':confirmDelete([l]);break
  case 'cat':category=el.dataset.key;garage();break
  case 'car':{let s=$('.carlist').scrollTop,term=$('#search').value;garageCar=el.dataset.car;save('car',garageCar);garage();$('#search').value=term;$('#search').dispatchEvent(new Event('input'));$('.carlist').scrollTop=s;break}
@@ -748,11 +771,11 @@ function trackPage(){
  app.innerHTML=`<div class="pagetitle"><div><h1>赛道库</h1><p>ACC 全部 25 条赛道 · 11 条本体与 14 条 DLC 赛道</p></div><div class="right">${btn(esc(car.name),'garage','car')}${btn('导入圈速','import','upload')}</div></div>
  <div class="panel trackList">
  <div class="panelhead"><input type="search" id="trackSearch" aria-label="搜索赛道" placeholder="名称、国家或代码">${select('pack','筛选赛道',[['all','全部赛道'],...packs.map((p,i)=>[i,p])],trackPack)}<div class="right"><div class="segment"><button data-action="dry" class="${!trackWet?'active':''}">干地</button><button data-action="wet" class="${trackWet?'active':''}">湿地</button></div>${levelsBar()}</div></div>
- <div class="scroll"><table><thead><tr><th>赛道</th><th>地点</th><th>约长</th><th>内容包</th><th>本车目标 · ${levels[level][0]}</th><th>最快有效圈</th><th>练习</th></tr></thead><tbody>
+ <div class="scroll"><table><thead><tr><th>赛道</th><th>地点</th><th>约长</th><th>内容包</th><th>本车目标 · ${levels[level][0]} ${rangeLabel(level)}</th><th>最快有效圈</th><th>练习</th></tr></thead><tbody>
  ${tracks.map(t=>{
    const l=byCar.filter(l=>circuit(l.track)?.id===t.id),fast=l.filter(r=>r.valid).sort((a,b)=>a.time-b.time)[0]
-   const time=target({track:t.id,car:car.id,wet:trackWet,demo:false},level,custom)
-   return `<tr data-track="${t.id}" data-pack="${t.pack}" data-action="trackDetail"><td><button class="trackName">${t.cn}</button><small>${lang==='zh-CN'?t.en:t.id.toUpperCase().replaceAll('_',' ')}</small></td><td>${t.country}</td><td>${fixed(t.km,2)} km</td><td>${packs[t.pack]}</td><td>${time?clock(time):'自定义'}</td><td class="${fast?'green':''}">${fast?clock(fast.time):'—'}</td><td>${l.length?'查看 '+l.length+' 圈':'设置目标'}</td></tr>`
+   const band=paceBand({track:t.id,car:car.id,wet:trackWet,demo:false},level,custom)
+   return `<tr data-track="${t.id}" data-pack="${t.pack}" data-action="trackDetail"><td><button class="trackName">${t.cn}</button><small>${lang==='zh-CN'?t.en:t.id.toUpperCase().replaceAll('_',' ')}</small></td><td>${t.country}</td><td>${fixed(t.km,2)} km</td><td>${packs[t.pack]}</td><td>${band?bandText(band):'自定义'}</td><td class="${fast?'green':''}">${fast?clock(fast.time):'—'}</td><td>${l.length?'查看 '+l.length+' 圈':'设置目标'}</td></tr>`
  }).join('')}</tbody></table></div>
  <div class="noteRow"><p>实跑全圈后按 ACC 坐标绘制走线。除蒙扎预设弯号外，其余弯道按转向自动编号。赛道库只统计你的本地记录。</p></div></div>${footer()}`
  const filter=()=>{
@@ -763,10 +786,10 @@ function trackPage(){
 }
 function trackDetail(id){
  const t=circuit(id),c=model(garageCar),ls=all().filter(l=>!l.demo&&circuit(l.track)?.id===id&&model(l.car).id===c.id&&l.wet===trackWet)
- const l={track:id,car:c.id,wet:trackWet,demo:false},key=scoreKey(l),base=custom[key]||standard(l)
- modal('track',lang==='zh-CN'?t.cn+' · '+t.en:t.en,`<p>${esc(c.name)} · ${t.country} · ${trackWet?'湿地':'干地'} · ${packs[t.pack]}</p><div class="summary smallSummary">${stats(levels.map(([v],i)=>[v,clock(target(l,i,custom))]))}</div>
- <h3>自定义这辆车的超 Pro 目标</h3><div class="formline"><input aria-label="目标圈速" id="trackTime" value="${base?clock(base):''}" placeholder="1:46.700">${btn('保存目标','saveTrack','check','primary')}${custom[key]?btn('恢复','resetTrack'):''}</div><p class="error" id="trackError"></p>
- <p>${standard(l)?'默认采用 ACC GT3 干地参考。':'当前组合需要自设目标。'} 目标按车型、赛道和干湿条件单独保存，AM 和 Pro 档自动换算。</p>
+ const l={track:id,car:c.id,wet:trackWet,demo:false},key=scoreKey(l),base=custom[key]
+ modal('track',lang==='zh-CN'?t.cn+' · '+t.en:t.en,`<p>${esc(c.name)} · ${t.country} · ${trackWet?'湿地':'干地'} · ${packs[t.pack]}</p>${bandRows(l)}
+ <h3>自定义 100% 基准圈速</h3><div class="formline"><input aria-label="目标圈速" id="trackTime" value="${base?clock(base):''}" placeholder="${clock(standard(l,level)||100)}">${btn('保存目标','saveTrack','check','primary')}${custom[key]?btn('恢复','resetTrack'):''}</div><p class="error" id="trackError"></p>
+ <p>${base?'自定义基准适用于此车、赛道和干湿条件下的三档评分。':standard(l)?'AM 沿用原来的 GT3 参考时间。Pro 和超 Pro 采用 2026-05-06 的 Top 8 平均圈速表。':'当前组合需要自设目标。'}</p>
  <h3>本车的本地记录</h3>${ls.slice(0,10).map(z=>`<button data-id="${z.id}" data-action="lapClick" class="lapChoice"><span>第 ${z.num} 圈 · ${z.valid?pct(score(z)):'无效'}</span><b>${clock(z.time)}</b></button>`).join('')||'<p>暂无本车记录，开始练习后自动识别赛道并生成地图。</p>'}
  <div class="actions">${btn('开始采集','connect','plug')}${btn('导入圈速','import','upload')}</div>`)
  const saveVal=(value)=>{
