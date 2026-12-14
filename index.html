@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0d10">
+<title>DOWN TO TOP RACING · DTR | ACC 赛车遥测</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="theme.css">
+<link rel="preload" href="fonts/rajdhani.woff2" as="font" type="font/woff2" crossorigin>
+</head>
+<body>
+<header class="top"><div class="container bar">
+<a class="logo" href="#analysis" aria-label="DOWN TO TOP RACING · DTR 圈速分析"><img src="wordmark.svg" alt="DTR"><span>DOWN TO TOP <span>RACING</span></span></a>
+<nav aria-label="主导航">
+<a href="#analysis" data-page="analysis"><i data-ico="chart"></i>圈速分析</a>
+<a href="#live" data-page="live"><i data-ico="pulse"></i>实时遥测</a>
+<a href="#history" data-page="history"><i data-ico="history"></i>圈速记录</a>
+<a href="#setup" data-page="setup"><i data-ico="settings"></i>调校分析</a>
+<a href="#garage" data-page="garage"><i data-ico="car"></i>赛车库</a>
+<a href="#tracks" data-page="tracks"><i data-ico="flag"></i>赛道库</a>
+</nav>
+<div class="tools">
+<label class="locale-picker"><select id="language" aria-label="Language"></select></label>
+<button id="status" data-action="source">演示模式</button>
+<button class="btn" id="desktop" data-action="download" title="添加到桌面" aria-label="添加到桌面"><i data-ico="screen"></i><span>桌面版</span></button>
+<button class="btn" data-action="import" title="导入数据" aria-label="导入数据"><i data-ico="upload"></i><span>导入数据</span></button>
+<button class="btn primary" id="connection" data-action="connect"><i data-ico="plug"></i>连接 ACC</button>
+<button class="iconbtn" id="guideButton" data-action="guide" title="新手引导" aria-label="新手引导"><i data-ico="guide"></i></button>
+</div>
+</div></header>
+<section id="guide" aria-label="新手引导" class="container" hidden></section>
+<main id="app" class="container"></main>
+<dialog aria-labelledby="dialogTitle" id="dialog"></dialog>
+<div id="toast" role="status"></div>
+<input id="upload" type="file" accept=".dtr,.csv,.json,text/csv,application/json" multiple hidden>
+<noscript>请开启 JavaScript 以使用遥测面板。</noscript>
+<script type="module" src="app.js"></script>
+</body></html>
