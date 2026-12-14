@@ -375,3 +375,12 @@ label.manageRow:hover{background-color:#ffffff08}
 @media(min-width:921px) and (max-width:1060px){.bar .tools #desktop{display:flex}.tools #status{display:none}}
 @media(max-width:670px){body:not(.standalone) .bar .tools #desktop{display:flex!important;flex:none;padding:0;width:33px;height:33px}.tools #status{display:none}}
 @media(max-width:420px){.bar .tools #connection{width:33px;font-size:0;gap:0}.bar .tools #connection .icon{display:block}}
+
+/* Version is secondary to the current page or circuit name. */
+#app h1{flex-wrap:wrap;row-gap:4px;min-width:0}
+#app .appVersion{flex:none;align-self:baseline;white-space:nowrap;font:600 clamp(12px,.49em,17px)/1.2 var(--strong);color:#a9b5c6;letter-spacing:.025em}
+#app .readyText h1{align-items:baseline}
+#app .readyText .appVersion{font-size:clamp(14px,.36em,18px)}
+#app .tracktitle h1{overflow-wrap:anywhere;max-width:100%}
+#app .tracktitle .appVersion{align-self:center}
+@media(max-width:920px){#app .overview .tracktitle{flex-wrap:wrap;row-gap:5px}#app .tracktitle .sub{min-width:0}}

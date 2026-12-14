@@ -1,4 +1,4 @@
-import {lang,T,initLanguages} from './i18n.js'
+import {lang,T,initLanguages,releaseLabel} from './i18n.js'
 import {circuit,tracks,packs} from './tracks.js'
 let trackPack='all',trackWet=false
 import {mean,median,overviewFor,windowData,suggestTurn,controls,pairs,stability,settingAdvice} from './setup.js'
@@ -12,6 +12,7 @@ import {shifts,ideal,sectors,metrics} from './shifts.js'
 import {device,openDevice,db,compactLap,unreadable,backup,restore,duplicate,deleteSelected} from './vault.js'
 import {initGuide} from './guide.js'
 import {Link,local} from './link.js'
+const releaseTag=`<small class="appVersion" translate="no">${releaseLabel}</small>`
 const $=q=>document.querySelector(q),$$=q=>[...document.querySelectorAll(q)]
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const ico=(key,action,label,extra='')=>`<button class="iconbtn ${extra}" title="${label}" aria-label="${label}" data-action="${action}">${I(key,18)}</button>`
@@ -31,19 +32,19 @@ if(!local){
 const hosted=!local && /^https?:$/.test(location.protocol) && !document.body.classList.contains('standalone')
 const downloadAction=()=>hosted?btn('下载 Windows 版','download','download','primary'):''
 function desktopMenu(){
- modal('desktop','DTR 2.1 · 下载说明',`${hosted?`
+ modal('desktop','DTR · 下载说明',`${hosted?`
  <section class="winRelease">
-  <h3>${I('screen',20)}Windows 10 / 11 x64 <span>2.1 Beta</span></h3>
+  <h3>${I('screen',20)}Windows 10 / 11 x64 <span>${globalThis.DTR_WINDOWS_RELEASE || releaseLabel}</span></h3>
   <p>完整免安装版，包含 ACC 实时采集与圈速分析。</p>
   <p class="winNotice" id="winNotice">${I('info',17)}<span>本测试版尚未数字签名。若浏览器或 Windows 拦截，请停止下载或运行，保留安全保护。</span></p>
   <div class="actions"><a class="btn primary" href="./downloads/DTR-Windows.zip" download="DTR-Windows.zip" aria-describedby="winNotice">${I('download',18)}DTR-Windows.zip</a>
-   <small>762 KiB</small><a href="./downloads/SHA256SUMS.txt" target="_blank" rel="noopener">SHA-256</a></div>
+   <a href="./downloads/SHA256SUMS.txt?v=${globalThis.DTR_VERSION}" target="_blank" rel="noopener">SHA-256</a></div>
   <p class="fine">先关闭旧版，全部解压到新文件夹，再打开 DTR.exe。需要 WebView2 运行时。</p>
  </section>
- <h3>${I('chart',18)}仅供离线复盘</h3>
+ <h3>${I('chart',18)}仅供离线复盘 <small class="appVersion" translate="no">${releaseLabel}</small></h3>
  <p>解压后打开 DTR-Offline.html 即可复盘。压缩包不含 Windows 采集程序。</p>
- <div class="actions"><a class="btn" href="./downloads/DTR-Offline.zip" download="DTR-Offline.zip">${I('download',17)}DTR-Offline.zip</a></div>`:''}
- <h3>网页版</h3><p>安装网页应用支持离线复盘，实时遥测仍需要本机采集程序。</p>
+ <div class="actions"><a class="btn" href="./downloads/DTR-Offline.zip?v=${globalThis.DTR_VERSION}" download="DTR-Offline.zip">${I('download',17)}DTR-Offline.zip</a></div>`:''}
+ <h3>网页版 <small class="appVersion" translate="no">${releaseLabel}</small></h3><p>安装网页应用支持离线复盘，实时遥测仍需要本机采集程序。</p>
  <div class="actions">${btn('添加到桌面','installWeb','screen')}</div>`)
 }
 
@@ -109,7 +110,7 @@ function updateLap(l,r,reset=true){
 }
 const ratingButton=(lap)=>`<button data-action="scores" class="ratingbtn"><span class="rateTop">本圈评分 <em>${levels[level][0]} ${I('down',13)}</em></span><strong>${pct(score(lap))}</strong></button>`
 function trackTitle(lap){
- return `<div class="tracktitle"><h1>${isMonza(lap.track)?'<i class="italy"></i>':I('flag',24)}${esc(circuitName(lap.track))}</h1><button data-action="toGarage" class="sub">${I('car',17)}<span>${esc(carName(lap.car))}</span>${I('down',15)}</button></div>`
+ return `<div class="tracktitle"><h1>${isMonza(lap.track)?'<i class="italy"></i>':I('flag',24)}${esc(circuitName(lap.track))}${releaseTag}</h1><button data-action="toGarage" class="sub">${I('car',17)}<span>${esc(carName(lap.car))}</span>${I('down',15)}</button></div>`
 }
 function lapBtn(l,key,text){
  return `<button class="lapBtn" data-action="${key}"><span><i class="stroke ${key}"></i>${text} ${l?(['en','es','de'].includes(lang)?'· '+num(l.num):'· 第 '+num(l.num)+' 圈'):''} ${I('down',15)}</span><strong>${l?clock(l.time):'选择参考圈'}</strong></button>`
@@ -244,7 +245,7 @@ function play(){
    if(progress>=h){pause();return}runner=requestAnimationFrame(run)
  };runner=requestAnimationFrame(run)
 }
-function footer(){return `<footer><span>DOWN TO TOP RACING · DTR 2.1 · ${local?'Windows 桌面版':'网页版'}</span><button data-action="import">导入数据</button><button data-action="manage">管理数据</button><button data-action="guide">新手引导</button><button data-action="help">使用说明</button>${local?'':'<button data-action="download">下载说明</button>'}</footer>`}
+function footer(){return `<footer><span>DOWN TO TOP RACING · DTR ${releaseLabel} · ${local?'Windows 桌面版':'网页版'}</span><button data-action="import">导入数据</button><button data-action="manage">管理数据</button><button data-action="guide">新手引导</button><button data-action="help">使用说明</button>${local?'':'<button data-action="download">下载说明</button>'}</footer>`}
 
 function levelsBar(){return `<div class="segment level">${levels.map(([n],i)=>`<button class="${level===i?'active':''}" data-action="level" data-level="${i}">${n}</button>`).join('')}</div>`}
 const stats=items=>items.map(([n,v])=>`<div><span>${n}</span><strong>${v}</strong></div>`).join('')
@@ -290,7 +291,7 @@ function timeRows(){
 }
 function history(){
  if(!cur){
-  app.innerHTML=`<div class="pagetitle"><h1>圈速记录</h1><div class="right">${btn('导入数据','import','upload')}${btn('管理数据','manage','list','primary')}</div></div>${timeRows()}${footer()}`
+  app.innerHTML=`<div class="pagetitle"><h1>圈速记录${releaseTag}</h1><div class="right">${btn('导入数据','import','upload')}${btn('管理数据','manage','list','primary')}</div></div>${timeRows()}${footer()}`
   return
  }
  const ls=inSession().sort((a,b)=>a.num-b.num||a.stamp-b.stamp),versus=comparisons(ls),band=paceBand(cur,level,custom)
@@ -300,7 +301,7 @@ function history(){
   if(!sessions.has(key))sessions.set(key,l)
  }
  const fast=ls.filter(l=>l.valid).sort((a,b)=>a.time-b.time)[0],parts=ideal(ls),avg=ave()
- app.innerHTML=`<div class="pagetitle"><div><h1>圈速记录</h1><p>${esc(carName(cur.car))} · ${esc(circuitName(cur.track))} · ${cur.wet?'湿地':'干地'}</p></div><div class="right historyActions">${btn('导入数据','import','upload')}${btn('导出本次成绩','report','download')}${btn('管理数据','manage','list','primary')}</div></div>
+ app.innerHTML=`<div class="pagetitle"><div><h1>圈速记录${releaseTag}</h1><p>${esc(carName(cur.car))} · ${esc(circuitName(cur.track))} · ${cur.wet?'湿地':'干地'}</p></div><div class="right historyActions">${btn('导入数据','import','upload')}${btn('导出本次成绩','report','download')}${btn('管理数据','manage','list','primary')}</div></div>
  <section class="panel record"><div class="panelhead">${select('session','选择场次',[...sessions.values()].map(l=>[l.id,(l.demo?'演示练习':new Date(l.stamp).toLocaleString(lang,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'}))+' · '+circuitName(l.track)+' · '+carName(l.car)+(l.wet?' · 湿地':'')]),[...sessions.values()].find(l=>l.session===cur.session&&same(l,cur))?.id)}
  <div class="right">${levelsBar()}${ico('info','scores','查看评分规则')}</div></div>
  <div class="summary">${stats([['本次平均',pct(avg.avg)],['有效圈数',ls.filter(l=>l.valid).length+' / '+ls.length],['最快圈',clock(fast?.time)],['理论最快圈',clock(parts?.reduce((a,b)=>a+b,0))],['本档满分目标',clock(target(cur,level,custom))]])}</div>
@@ -318,7 +319,7 @@ function garage(){
  const car=model(garageCar),laps=all().filter(l=>model(l.car).id===car.id),recent=laps[0]
  const calc=recent?calibrationFor(recent):{count:0,brake:5,steer:14,gas:6},tune=tunes[car.id]||calc
  const categories=['全部',...new Set(pool.map(c=>c.cat))]
- app.innerHTML=`<div class="pagetitle"><div><h1>赛车库</h1><p>${pool.length} 辆赛车 · 每辆车独立存储参考圈与分析设置</p></div><label class="toggle"><input type="checkbox" id="autoCar" ${auto?'checked':''}>跟随 ACC 自动选车</label></div>
+ app.innerHTML=`<div class="pagetitle"><div><h1>赛车库${releaseTag}</h1><p>${pool.length} 辆赛车 · 每辆车独立存储参考圈与分析设置</p></div><label class="toggle"><input type="checkbox" id="autoCar" ${auto?'checked':''}>跟随 ACC 自动选车</label></div>
  <div class="garage"><section class="panel"><div class="panelhead"><div class="segment category">${categories.map(c=>`<button data-action="cat" data-key="${c}" class="${category===c?'active':''}">${c}</button>`).join('')}</div><input type="search" id="search" placeholder="搜索车型或品牌" aria-label="搜索车型"></div>
  <div class="carlist">${pool.filter(c=>category==='全部'||c.cat===category).map(c=>`<button data-action="car" data-car="${esc(c.id)}" class="car ${car.id===c.id?'chosen':''}">${I(c.id===car.id?'check':'car',21)}<span>${esc(c.name)}</span><em>${c.cat}</em></button>`).join('')}<div hidden id="noCar">没有匹配车型</div></div></section>
  <section class="panel tune"><small>${car.cat}</small><h2>${esc(car.name)}</h2>
@@ -419,8 +420,8 @@ function standby(){
  let heading=here?linkTitle():(page==='history'?'圈速记录':page==='setup'?'调校分析':'圈速分析')
  const sub=here?linkHint():list.length?'遥测不完整，不参与评分。':'还没有本地记录'
  app.innerHTML=`<section class="panel standby">
-  <div class="readyText"><div class="readyState"><i class="${link.online?'ok':''}"></i>${local?'DTR  /  WINDOWS':'DTR 2.1  /  WEB'} &nbsp;·&nbsp; ACC TELEMETRY</div>
-   <h1>${heading}</h1><p>${sub}</p>
+  <div class="readyText"><div class="readyState"><i class="${link.online?'ok':''}"></i>${local?'DTR  /  WINDOWS':'DTR  /  WEB'} &nbsp;·&nbsp; ACC TELEMETRY</div>
+   <h1>${heading}${releaseTag}</h1><p>${sub}</p>
    ${!here?'<p>'+(local?linkHint():'导入 .dtr、单圈 JSON 或模板 CSV，查看圈速、踏板和换挡时机。')+'</p>':''}
    <div class="actions">${connectionActions()}${!here&&list.length?btn('圈速记录','openHistory','history'):''}${local?btn('导入数据','import','upload'):''}${here&&cur?btn('查看回放','disconnect','play'):''}</div>
   </div>
@@ -431,7 +432,7 @@ function standby(){
 function showConnect(){
  modal('connect','连接 ACC',`<div class="connectStatus">${I('plug',22)}<strong id="connectionMsg">${local?linkTitle():'Windows · DTR.exe'}</strong></div>
  <p>${linkHint()}</p><div class="actions">${local?connectionActions():downloadAction()+localEntry()+btn('导入数据','import','upload')}${local&&link.enabled?btn('断开连接','disconnect','plug'):''}</div>
- ${local?'<p>Windows · DTR 2.1 &nbsp; / &nbsp; 127.0.0.1:18742</p>':'<p>若本机仪表拒绝连接，请先启动 Windows 版 DTR.exe。</p>'}
+ ${local?'<p>Windows · DTR '+releaseLabel+' &nbsp; / &nbsp; 127.0.0.1:18742</p>':'<p>若本机仪表拒绝连接，请先启动 Windows 版 DTR.exe。</p>'}
  <p class="fine">网页和桌面版分别保存在本机。换设备时请导入 .dtr 备份。</p>`)
 }
 let removing=false
@@ -777,7 +778,7 @@ function notes(){
 function trackPage(){
  const car=model(garageCar)
  const byCar=all().filter(l=>model(l.car).id===car.id&&l.wet===trackWet&&!l.demo)
- app.innerHTML=`<div class="pagetitle"><div><h1>赛道库</h1><p>ACC 全部 25 条赛道 · 11 条本体与 14 条 DLC 赛道</p></div><div class="right">${btn(esc(car.name),'garage','car')}${btn('导入圈速','import','upload')}</div></div>
+ app.innerHTML=`<div class="pagetitle"><div><h1>赛道库${releaseTag}</h1><p>ACC 全部 25 条赛道 · 11 条本体与 14 条 DLC 赛道</p></div><div class="right">${btn(esc(car.name),'garage','car')}${btn('导入圈速','import','upload')}</div></div>
  <div class="panel trackList">
  <div class="panelhead"><input type="search" id="trackSearch" aria-label="搜索赛道" placeholder="名称、国家或代码">${select('pack','筛选赛道',[['all','全部赛道'],...packs.map((p,i)=>[i,p])],trackPack)}<div class="right"><div class="segment"><button data-action="dry" class="${!trackWet?'active':''}">干地</button><button data-action="wet" class="${trackWet?'active':''}">湿地</button></div>${levelsBar()}</div></div>
  <div class="scroll"><table><thead><tr><th>赛道</th><th>地点</th><th>约长</th><th>内容包</th><th>本车目标 · ${levels[level][0]} ${rangeLabel(level)}</th><th>最快有效圈</th><th>练习</th></tr></thead><tbody>
@@ -828,7 +829,7 @@ function inputCheck(){
    <table class="compact"><thead><tr><th>数据</th><th>当前值</th><th>峰值</th></tr></thead><tbody>${digits.map(([label,key])=>`<tr><td>${label}</td><td>${fixed(f[key],3)}</td><td>${fixed(link.peaks[key],3)}</td></tr>`).join('')}</tbody></table>
    <p>TC / ABS 设定 · ${f.tcLevel} / ${f.absLevel}　 TC2 · ${f.tcCut}　 BB · ${fixed(f.bb,1)}%　 MAP · ${f.map}</p><p>${fixed(f.v)} km/h · ${fixed(f.rpm)} rpm · ${f.gear===0?'N':f.gear===-1?'R':f.gear} · ${fixed(f.p*100,1)}%</p>`
   }
-  box.insertAdjacentHTML('beforeend','<p class="fine">DTR 2.1 · 127.0.0.1:18742 · '+(link.online?'已连接':'未连接')+(link.online&&Number.isInteger(link.mapped)?' · ACC '+link.mapped+'/3':'')+(link.winerr?' · Windows '+link.winerr:'')+(link.http?' · HTTP '+link.http:'')+'</p>')
+  box.insertAdjacentHTML('beforeend','<p class="fine">DTR '+releaseLabel+' · 127.0.0.1:18742 · '+(link.online?'已连接':'未连接')+(link.online&&Number.isInteger(link.mapped)?' · ACC '+link.mapped+'/3':'')+(link.winerr?' · Windows '+link.winerr:'')+(link.http?' · HTTP '+link.http:'')+'</p>')
   setTimeout(refresh,250)
  }
  refresh()

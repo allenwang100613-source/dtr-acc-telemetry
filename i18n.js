@@ -1,3 +1,5 @@
+import './version.js'
+export const releaseLabel='v'+globalThis.DTR_VERSION.replace('-beta',' Beta')
 import {tracks} from './tracks.js'
 export const languages=[['zh-CN','简体中文'],['en','English'],['es','Español'],['de','Deutsch'],['ja','日本語'],['ko','한국어']]
 export let lang='zh-CN'
@@ -590,7 +592,7 @@ export function initLanguages(onchange){
  function sync(){
   observer.disconnect()
   document.documentElement.lang=lang
-  document.title='DOWN TO TOP RACING · DTR 2.1 | ACC '+(lang==='zh-CN'?'赛车遥测':T('实时遥测'))
+  document.title='DOWN TO TOP RACING · DTR '+releaseLabel+' | ACC '+(lang==='zh-CN'?'赛车遥测':T('实时遥测'))
   apply(document.body)
   observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:attrs,characterData:true})
  }
