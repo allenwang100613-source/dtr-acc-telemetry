@@ -28,14 +28,21 @@ if(!local){
  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installOffer=e})
  if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})
 }
+const hosted=!local && /^https?:$/.test(location.protocol) && !document.body.classList.contains('standalone')
+const downloadAction=()=>hosted?btn('下载 Windows 版','download','download','primary'):''
 function desktopMenu(){
- const hosted=location.protocol==='https:'&&location.hostname.endsWith('.github.io')
- modal('desktop','DTR 2.1 · 下载说明',`<div class="connectStatus">${I('screen',22)}<strong>Windows 版暂未公开</strong></div>
- <p>实时采集需要 Windows 版 DTR.exe。</p>
- ${hosted?`<h3>ZIP · 仅供离线复盘</h3>
+ modal('desktop','DTR 2.1 · 下载说明',`${hosted?`
+ <section class="winRelease">
+  <h3>${I('screen',20)}Windows 10 / 11 x64 <span>2.1 Beta</span></h3>
+  <p>完整免安装版，包含 ACC 实时采集与圈速分析。</p>
+  <p class="winNotice" id="winNotice">${I('info',17)}<span>本测试版尚未数字签名。若浏览器或 Windows 拦截，请停止下载或运行，保留安全保护。</span></p>
+  <div class="actions"><a class="btn primary" href="./downloads/DTR-Windows.zip" download="DTR-Windows.zip" aria-describedby="winNotice">${I('download',18)}DTR-Windows.zip</a>
+   <small>762 KiB</small><a href="./downloads/SHA256SUMS.txt" target="_blank" rel="noopener">SHA-256</a></div>
+  <p class="fine">先关闭旧版，全部解压到新文件夹，再打开 DTR.exe。需要 WebView2 运行时。</p>
+ </section>
+ <h3>${I('chart',18)}仅供离线复盘</h3>
  <p>解压后打开 DTR-Offline.html 即可复盘。压缩包不含 Windows 采集程序。</p>
- <div class="actions"><a class="btn primary" href="./downloads/DTR-Offline.zip" download="DTR-Offline.zip">${I('download',17)}DTR-Offline.zip</a>
- <a href="./downloads/SHA256SUMS.txt" target="_blank" rel="noopener">SHA-256</a></div>`:''}
+ <div class="actions"><a class="btn" href="./downloads/DTR-Offline.zip" download="DTR-Offline.zip">${I('download',17)}DTR-Offline.zip</a></div>`:''}
  <h3>网页版</h3><p>安装网页应用支持离线复盘，实时遥测仍需要本机采集程序。</p>
  <div class="actions">${btn('添加到桌面','installWeb','screen')}</div>`)
 }
@@ -401,9 +408,9 @@ function linkHint(){
  if(link.state===5)return 'ACC 数据没有更新，正在重新连接。'
  return '进入 ACC 练习模式，点击 DRIVE。无需跑完一圈即可检查踏板。'
 }
-const localEntry=()=>'<a class="btn primary" href="http://127.0.0.1:18742/#live" target="_blank" rel="noopener noreferrer">'+I('screen',17)+'打开本机仪表</a>'
+const localEntry=()=>'<a class="btn" href="http://127.0.0.1:18742/#live" target="_blank" rel="noopener noreferrer">'+I('screen',17)+'打开本机仪表</a>'
 function connectionActions(){
- if(!local)return btn('导入数据','import','upload','primary')+btn('连接说明','connect','plug')+btn('下载说明','download','download')
+ if(!local)return downloadAction()+btn('导入数据','import','upload',hosted?'':'primary')+btn('连接说明','connect','plug')
  return (link.enabled?btn('采集诊断','check','pulse','primary'):btn('连接本机','try','plug','primary'))+
   (link.online&&page!=='live'?btn('实时仪表','watch','pulse'):'')
 }
@@ -418,12 +425,12 @@ function standby(){
    <div class="actions">${connectionActions()}${!here&&list.length?btn('圈速记录','openHistory','history'):''}${local?btn('导入数据','import','upload'):''}${here&&cur?btn('查看回放','disconnect','play'):''}</div>
   </div>
   <div class="standbyLogo"><img src="wordmark.svg" alt="DTR"><span>DOWN TO TOP <em>RACING</em></span></div>
-  <div class="readyStats">${stats([['数据来源',local?'DTR.exe':'网页版'],local?['连接 ACC',link.online?link.label:'未连接']:['实时遥测','Windows 版暂未公开'],['圈速记录',list.length]])}</div>
+  <div class="readyStats">${stats([['数据来源',local?'DTR.exe':'网页版'],local?['连接 ACC',link.online?link.label:'未连接']:['实时遥测','Windows · DTR.exe'],['圈速记录',list.length]])}</div>
  </section>`+footer()
 }
 function showConnect(){
- modal('connect','连接 ACC',`<div class="connectStatus">${I('plug',22)}<strong id="connectionMsg">${local?linkTitle():'Windows 版暂未公开'}</strong></div>
- <p>${linkHint()}</p><div class="actions">${local?connectionActions():localEntry()+btn('导入数据','import','upload')}${local&&link.enabled?btn('断开连接','disconnect','plug'):''}</div>
+ modal('connect','连接 ACC',`<div class="connectStatus">${I('plug',22)}<strong id="connectionMsg">${local?linkTitle():'Windows · DTR.exe'}</strong></div>
+ <p>${linkHint()}</p><div class="actions">${local?connectionActions():downloadAction()+localEntry()+btn('导入数据','import','upload')}${local&&link.enabled?btn('断开连接','disconnect','plug'):''}</div>
  ${local?'<p>Windows · DTR 2.1 &nbsp; / &nbsp; 127.0.0.1:18742</p>':'<p>若本机仪表拒绝连接，请先启动 Windows 版 DTR.exe。</p>'}
  <p class="fine">网页和桌面版分别保存在本机。换设备时请导入 .dtr 备份。</p>`)
 }
@@ -709,11 +716,12 @@ document.addEventListener('change',e=>{
  if(id==='autoCar'){auto=e.target.checked;save('auto',auto);if(auto&&link.meta?.car){garageCar=model(link.meta.car).id;garage()}}
  if(id==='voice'){voice=e.target.checked;save('voice',voice);if(voice&&!window.speechSynthesis)notify('当前浏览器没有可用语音。')}
 })
-window.addEventListener('hashchange',()=>{close();render();scrollTo(0,0)})
+function openDownloadLink(){if(hosted&&location.hash==='#download')desktopMenu()}
+window.addEventListener('hashchange',()=>{close();render();openDownloadLink();scrollTo(0,0)})
 window.addEventListener('keydown',e=>{if(e.key==='Escape'&&!dlg.open&&expanded)expand('')})
 let wait
 window.addEventListener('resize',()=>{clearTimeout(wait);wait=setTimeout(()=>{if(page==='analysis'){drawCharts();paint()}if(page==='live')live()},120)})
-dlg.onclose=()=>{if(!dlg.open)modalType=''}
+dlg.onclose=()=>{if(!dlg.open){modalType='';if(location.hash==='#download')window.history.replaceState(null,'','#analysis')}}
 dlg.oncancel=e=>{if(removing)e.preventDefault()}
 dlg.onclick=e=>{if(!removing&&e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}}
 list=await openDevice()
@@ -722,6 +730,7 @@ if(local&&!location.hash)historyReplace()
 function historyReplace(){window.history.replaceState(null,'','#live')}
 if(local)link.start()
 render()
+openDownloadLink()
 if(unreadable)notify('有存档未能读取，原文件已保留。',8000)
 else if(device.temporary)notify('当前不能持久保存圈速，可以导出 JSON。',6500)
 
