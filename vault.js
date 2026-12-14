@@ -1,4 +1,4 @@
-import {acceptLap,uid,same} from './engine.js'
+import {acceptLap,acceptTiming,uid,same,group} from './engine.js'
 // A dedicated device namespace keeps new data separate from legacy DTR1 files.
 const bytes=new TextEncoder(),utf8=new TextDecoder()
 const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('')
@@ -30,7 +30,7 @@ async function desktopFile(user,path,op,data){
 // Numeric columns keep full precision. Only recently viewed laps keep expanded sample objects.
 const hot=new Map()
 export function compactLap(l){
- if(Object.getOwnPropertyDescriptor(l,'rows')?.get)return l
+ if(l.kind==='timing'||Object.getOwnPropertyDescriptor(l,'rows')?.get)return l
  let samples=l.rows
  const cols=new Set()
  for(const s of samples)for(const k of Object.keys(s))cols.add(k)
@@ -94,8 +94,14 @@ export async function openDevice(backend){
   for(const id of entries){
    try{
     const d=await unpack(await file(folder,id,'get'))
-    if(typeof d.id!=='string'||!/^[a-z0-9.-]{1,64}$/i.test(d.id)||await sha(d.id)!==id||!d.rows?.length)bad()
-    laps.push(compactLap(d))
+    if(typeof d.id!=='string'||!/^[a-z0-9.-]{1,64}$/i.test(d.id)||await sha(d.id)!==id)bad()
+    if(d.kind==='timing'){
+     const entry=acceptTiming(d)
+     laps.push({...entry,id:d.id,stamp:d.stamp,src:d.src,session:d.session,packet:d.packet})
+    }else{
+     if(!d.rows?.length)bad()
+     laps.push(compactLap(d))
+    }
    }catch{unreadable++}
   }
   return laps.sort((a,b)=>b.stamp-a.stamp)
@@ -144,7 +150,7 @@ export async function restore(blob){
  for(let i=0;i<count;i++){
   let raw
   try{raw=await unpack(await read(await int()))}catch{bad()}
-  const lap=acceptLap(raw)
+  const lap=raw?.kind==='timing'?acceptTiming(raw):acceptLap(raw)
   const session=typeof raw.session==='string'?raw.session.slice(0,128):''
   if(!sessions.has(session))sessions.set(session,uid())
   lap.session=sessions.get(session);lap.src='import'
@@ -155,6 +161,7 @@ export async function restore(blob){
  return laps
 }
 export function duplicate(a,b){
+ if(a.kind==='timing'||b.kind==='timing')return a.kind===b.kind&&a.num===b.num&&a.time===b.time&&a.stamp===b.stamp&&group(a)===group(b)
  if(a.num!==b.num||Math.abs(a.time-b.time)>.00001||!same(a,b)||a.rows.length!==b.rows.length)return false
  return a.rows.every((p,i)=>{const q=b.rows[i];return Math.abs(p.p-q.p)<1e-6&&p.t===q.t&&p.v===q.v&&p.s===q.s&&Math.abs(p.b-q.b)<1e-8&&Math.abs(p.g-q.g)<1e-8})
 }

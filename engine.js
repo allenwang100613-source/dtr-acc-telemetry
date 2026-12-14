@@ -74,7 +74,7 @@ export function acceptLap(d){
  const id=circuit(d.track)?.id||d.track.trim()
  const len=isMonza(id)?5793:d.len??distance(rows)
  if(!Number.isFinite(len)||len<300||len>50000)bad('赛道长度异常。')
- return {id:uid(),estimated:!!d.estimated,note:typeof d.note==='string'?d.note.slice(0,600):'',track:id,car:d.car.trim(),num:Number.isInteger(d.num)&&d.num>0&&d.num<10000?d.num:1,wet:!!d.wet,valid,time,len,rows,stamp:Date.now(),demo:d.demo===true}
+ return {id:uid(),...(positionOK(d.origin)?{origin:d.origin}:{}),estimated:!!d.estimated,note:typeof d.note==='string'?d.note.slice(0,600):'',track:id,car:d.car.trim(),num:Number.isInteger(d.num)&&d.num>0&&d.num<10000?d.num:1,wet:!!d.wet,valid,time,len,rows,stamp:Date.now(),demo:d.demo===true}
 }
 export function parseFile(text,name){
  text=text.replace(/^\uFEFF/,'').trim()
@@ -95,38 +95,127 @@ export function parseFile(text,name){
  let data
  try{data=JSON.parse(text)}catch{throw Error('JSON 无法解析，请使用 DTR 导出的单圈数据。')}
  if(data?.format!=='dtr-1')throw Error('不支持该 JSON 文件，请使用 DTR 导出的圈速。')
- return [acceptLap(data.lap)]
+ return [data.lap?.kind==='timing'?acceptTiming(data.lap):acceptLap(data.lap)]
 }
 export function csv(lap){
  return 'track,car,lap,length_m,time_s,distance_m,speed_kmh,throttle_pct,brake_pct,steer,x,z,valid,wet,demo,y,gear,rpm,sector,tc_active,abs_active,tc,abs,tc2,engine_map,bb_raw,fuel\n'+lap.rows.map(r=>[lap.track,lap.car,lap.num,lap.len,r.t,(r.p*lap.len).toFixed(4),r.v,r.g*100,r.b*100,r.s,r.x,r.z,+lap.valid,+lap.wet,+lap.demo,r.y,r.gear,r.rpm,r.sector,r.tc,r.abs,r.tcLevel,r.absLevel,r.tcCut,r.map,r.bb,r.fuel].join(',')).join('\n')
 }
-// Keep a partial out-lap for the live display only. Only a verified wrap commits a lap.
+// A result can exist without a usable trace. Never turn it into an analysis lap.
+export function acceptTiming(d){
+ if(!d||d.kind!=='timing'||!Array.isArray(d.rows)||d.rows.length||
+    ![d.car,d.track].every(v=>typeof v==='string'&&v.trim()&&v.length<=80&&!/^[=+@-]|[,\r\n]/.test(v.trim()))||
+    !Number.isInteger(d.num)||d.num<1||d.num>9999||!officialTime(d.time))throw Error('存档损坏或格式错误')
+ return {kind:'timing',id:uid(),num:d.num,time:d.time,track:circuit(d.track)?.id||d.track.trim(),car:d.car.trim(),
+   wet:!!d.wet,valid:false,reason:['partial','gap','clock','samples'].includes(d.reason)?d.reason:'samples',
+   stamp:Date.now(),rows:[]}
+}
+export const officialTime=t=>Number.isFinite(t)&&t>=10&&t<=3600
+const nearLine=p=>p<=.09||p>=.91
+const positionOK=p=>Number.isFinite(p)&&p>=0&&p<=1
+// Origin is the first sample after the timing line. The spline's own seam
+// can occur on either side of it. Use the same origin for the live map.
+export function progressAt(p,origin=0){
+ const q=p-origin
+ return q<0?q+1:q
+}
 export class Recorder{
  constructor(){this.reset()}
- reset(){this.key='';this.rows=[];this.last=null;this.ready=false;this.message='等待通过起点';this.dirty=false}
+ reset(){
+   this.key='';this.prev=null;this.pending=null;this.timing=null;this.locked=false
+   this.crossings=0;this.jumps=0;this.baseTime=null;this.message='等待通过起点'
+   this.clearTrace('partial')
+ }
+ clearTrace(reason){
+   this.rows=[];this.ready=false;this.last=null;this.dirty=false;this.origin=0;this.reason=reason
+ }
+ interrupt(reason='gap'){
+   this.clearTrace(reason);this.jumps++;this.message='检测到跳转，等待下一圈'
+ }
+ finish(s,meta,counted,skipped){
+   const prev=this.prev
+   const num=counted?s.laps:prev.laps+1
+   this.pending={...meta,num,rows:this.rows,dirty:this.dirty,reason:skipped?'gap':this.reason,
+     ready:this.ready&&!skipped,origin:this.origin,wet:!!prev.wet||this.rows.some(r=>r.wet),
+     counted,oldTime:this.baseTime,attempts:0,last:prev.last}
+   this.crossings++;this.locked=true;this.clearTrace('partial')
+   this.message='等待过线计时'
+ }
+ settle(s){
+   const f=this.pending
+   if(!f)return
+   const end=f.rows.at(-1)
+   const trace=f.ready&&f.rows.length>=80&&end.p>=.99&&end.t>=9
+   const current=officialTime(s.last)?s.last:undefined
+   if(current!=null)f.last=current
+   const changed=officialTime(f.last)&&f.last!==f.oldTime
+   const matches=officialTime(f.last)&&end&&f.last>=end.t-.2&&f.last<=end.t+1.5
+   // Wait for the previous-lap field when it still belongs to the lap before.
+   // Same-time consecutive laps can also be genuine. Recheck after the grace period.
+   const previous=f.rows.at(-2)
+   const step=previous&&end.p>previous.p?(end.t-previous.t)/(end.p-previous.p):0
+   const predicted=end&&end.t+Math.max(0,Math.min(1.5,step*(1-end.p)))
+   const repeat=f.counted&&matches&&Math.abs(f.last-predicted)<.001
+   const settled=++f.attempts>=90||s.t>=1.25&&s.t<8
+   if(!settled&&((!changed&&!repeat)||(!f.counted&&!trace)))return
+   this.pending=null
+   const time=changed||repeat||f.counted&&matches&&Math.abs(f.last-predicted)<.025?f.last:null
+   this.baseTime=time??current??this.baseTime
+   if(trace&&(time==null||matches)){
+     const tail=end.v>5?Math.min(.5,(1-end.p)*distance(f.rows)*3.6/end.v):0
+     try{
+       const lap=acceptLap({...f,valid:!f.dirty,time:time??end.t+tail,estimated:time==null})
+       this.message=lap.valid?'已记录完整圈':'已保存无效圈'
+       return lap
+     }catch{f.reason='samples'}
+   }
+   if(f.counted&&time!=null&&f.num>0&&f.num<10000){
+     this.timing=acceptTiming({...f,kind:'timing',time,rows:[],reason:trace&&!matches?'clock':f.reason})
+     this.message='仅记录圈速'
+   }else this.message='缺少完整计时'
+ }
  feed(s,meta){
    const key=JSON.stringify([meta.car,meta.track,s.session,s.sid])
-   if(key!==this.key){this.reset();this.key=key}
-   if(!Number.isFinite(s.p)||s.p<0||s.p>1||s.t<0||s.t>3600)return
-   let prev=this.last,lap
-   if(prev&&prev.p>.94&&s.p<.06){
-     const old=this.rows
-     if(this.ready&&old.length>=80&&old[0].p<.01&&prev.p>.99){
-       const official=[s.last].find(t=>t>=prev.t-.03&&t<prev.t+.45)
-       const tail=prev.v>5?Math.min(.5,(1-prev.p)*distance(old)*3.6/prev.v):0
-       try{lap=acceptLap({...meta,num:Math.max(1,old[Math.floor(old.length/2)].laps+1),wet:old.some(r=>r.wet),valid:!this.dirty,time:official??(prev.t+tail),rows:old});lap.estimated=official==null;this.message=lap.valid?'已记录完整圈':'已保存无效圈'}catch{this.message='上一圈数据不完整，已跳过'}
+   if(key!==this.key||this.prev&&s.laps<this.prev.laps){this.reset();this.key=key}
+   this.timing=null
+   const prev=this.prev
+   if(!prev||!this.pending&&s.t>=4&&s.t<20&&officialTime(s.last))this.baseTime=s.last
+   const counted=prev&&Number.isInteger(s.laps)&&s.laps>prev.laps&&s.laps<10000
+   const restart=prev&&prev.t>=10&&s.t>=0&&s.t<=2.5&&
+     (nearLine(s.p)&&nearLine(prev.p)||this.last?.p>.96)&&!s.pit&&!prev.pit
+   // Clock reset and completedLaps often arrive on separate frames.
+   if(this.locked&&counted&&this.pending?.num===s.laps)this.pending.counted=true
+   if(!this.locked&&(counted||restart)){
+     this.finish(s,meta,!!counted,counted&&s.laps>prev.laps+1)
+   }
+   this.prev=s
+   const lap=this.settle(s)
+   if(!positionOK(s.p)||!Number.isFinite(s.t)||s.t<0||s.t>3600)return lap
+   if(this.locked&&s.t>=3&&(s.t<10||this.last&&this.last.p>.06||!nearLine(s.p)))this.locked=false
+   if(!this.last&&this.locked&&s.t>2.5)return lap
+   if(!this.last){
+     this.ready=this.reason==='partial'&&s.t<=1.5&&(this.locked||nearLine(s.p))
+     if(this.ready){
+       this.origin=s.p;this.reason='samples'
+       if(!this.pending&&!this.crossings)this.message='采集中'
      }
-     this.rows=[];this.dirty=false;this.ready=true;prev=null;this.last=null
    }
-   if(s.t>1.5&&s.p<.006&&!prev)return lap
-   if(prev&&(s.p<prev.p-.025||s.p>prev.p+.035||s.t>prev.t+4||s.t<prev.t-1&&s.p>.01)){
-     this.rows=[];this.dirty=false;this.ready=false;this.message='检测到跳转，等待下一圈';prev=null;this.last=null
+   // Accumulate a lap-relative monotone trace even when the spline wraps
+   // several frames before or after the clock. Check continuity first.
+   let p=s.p-this.origin
+   if(this.last){
+     while(p<this.last.p-.5)p++
+     if(p>this.last.p+.5)p--
+     if(p<this.last.p-.025||p>this.last.p+.035||s.t>this.last.t+4||s.t<this.last.t-1){
+       this.interrupt();p=s.p
+     }
    }
-   if(!prev&&s.p<.005&&s.t<1.2){this.ready=true;if(!lap)this.message='正在采集'}
    if(s.pit||!s.valid||s.ai)this.dirty=true
-   if(prev&&(s.p<=prev.p||s.t<prev.t)){return lap}
-   if(this.rows.length>=110000){this.reset();return lap}
-   this.rows.push(s);this.last=s;return lap
+   if(this.last&&(p<=this.last.p||s.t<this.last.t))return lap
+   if(this.rows.length>=110000){this.interrupt();return lap}
+   if(this.ready&&p>1.035){this.interrupt('clock');return lap}
+   const r={...s,p:clamp(p)}
+   this.rows.push(r);this.last=r
+   return lap
  }
 }
 export function turns(lap){

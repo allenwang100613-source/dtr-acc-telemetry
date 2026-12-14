@@ -4,8 +4,20 @@ export let lang='zh-CN'
 try{lang=localStorage.getItem('dtr-language')||lang}catch{}
 if(!languages.some(l=>l[0]===lang))lang='zh-CN'
 const catalog=`
+下载说明|Downloads|Descargas|Downloads|ダウンロード|다운로드
+Windows 版暂未公开|Windows app not yet public|App de Windows aún no publicada|Windows-App noch nicht veröffentlicht|Windows 版は現在未公開です|Windows 버전은 아직 비공개입니다
+仅供离线复盘|Offline review only|Solo análisis sin conexión|Nur für die Offline-Analyse|オフライン分析専用|오프라인 분석 전용
+实时采集需要 Windows 版 DTR.exe。|Live telemetry requires DTR.exe for Windows.|La telemetría en directo requiere DTR.exe para Windows.|Für die Live-Telemetrie ist DTR.exe für Windows erforderlich.|リアルタイム計測には Windows 版 DTR.exe が必要です。|실시간 측정에는 Windows용 DTR.exe가 필요합니다.
 用 Windows 版 DTR.exe 采集。跑完后在「圈速记录」里选择「管理数据」，导出 .dtr 文件，再到这里导入。|Record with DTR.exe on Windows. In Lap history, open Manage data and export a .dtr file, then import it here.|Graba con DTR.exe en Windows. En Historial, abre Gestionar datos, exporta un archivo .dtr e impórtalo aquí.|Zeichne mit DTR.exe unter Windows auf. Öffne im Rundenverlauf die Datenverwaltung, exportiere eine .dtr-Datei und importiere sie hier.|Windows の DTR.exe で記録します。ラップ履歴のデータ管理で .dtr ファイルを書き出し、ここで読み込みます。|Windows에서 DTR.exe로 기록하세요. 랩 기록의 데이터 관리에서 .dtr 파일을 내보낸 후 여기에서 가져오세요.
 导入 .dtr、单圈 JSON 或模板 CSV，查看圈速、踏板和换挡时机。|Import a .dtr file, a single-lap JSON or a CSV from the template to review lap times, pedal inputs and shifts.|Importa un archivo .dtr, JSON de una vuelta o CSV de plantilla para analizar tiempos, pedales y cambios.|Importiere eine .dtr-Datei, eine JSON-Runde oder eine CSV nach Vorlage, um Rundenzeiten, Pedale und Schaltpunkte zu prüfen.|.dtr、1 周分の JSON、テンプレート形式の CSV を読み込んで、ラップタイムやペダル操作、シフトタイミングを確認できます。|.dtr, 한 랩 JSON 또는 서식에 맞는 CSV를 가져와 랩 타임, 페달 입력 및 변속 시점을 확인하세요.
+车型|Car|Coche|Fahrzeug|車種|차량
+仅记录圈速|Time only|Solo tiempo|Nur Rundenzeit|タイムのみ|기록만 저장
+遥测不完整，不参与评分。|Incomplete telemetry. Excluded from scores.|Telemetría incompleta. Sin puntuación.|Unvollständige Telemetrie. Ohne Wertung.|テレメトリーが不完全なため、採点対象外です。|텔레메트리가 불완전하여 채점에서 제외됩니다.
+等待过线计时|Waiting for lap time|Esperando tiempo de vuelta|Warte auf Rundenzeit|ラップタイム待ち|랩 타임 대기 중
+缺少完整计时|Lap time unavailable|Tiempo no disponible|Rundenzeit fehlt|ラップタイムなし|랩 타임 없음
+已完成圈数|Laps completed|Vueltas completadas|Gefahrene Runden|完了周回数|완주 랩 수
+上一圈用时|Last lap time|Última vuelta|Letzte Rundenzeit|前周のタイム|직전 랩 타임
+本次记录|Recorded this session|Registradas en esta sesión|In dieser Sitzung erfasst|このセッションの記録|이번 세션의 기록
 ACC 读取权限不足|ACC access denied|Sin acceso a ACC|Kein Zugriff auf ACC|ACC の読み取り権限なし|ACC 읽기 권한 없음
 实时遥测请运行 DTR.exe。这里可以导入并分析存档。|Run DTR.exe for live data. Import saved laps here for review.|Abre DTR.exe para ver telemetría en vivo. Aquí puedes importar y analizar vueltas.|Starte DTR.exe für Live-Daten. Hier kannst du Runden importieren und vergleichen.|ライブ計測には DTR.exe を起動します。ここでは保存データを読み込んで分析できます。|실시간 측정은 DTR.exe를 실행하세요. 여기서는 기록을 불러와 분석할 수 있습니다.
 点「连接本机」恢复采集。|Select Connect locally to resume.|Pulsa Conectar al PC para continuar.|Zum Fortfahren lokal verbinden.|「この PC に接続」で再開します。|이 PC에 연결을 눌러 재개하세요.

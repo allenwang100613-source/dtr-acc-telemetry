@@ -3,7 +3,7 @@ import {circuit,tracks,packs} from './tracks.js'
 let trackPack='all',trackWet=false
 import {mean,median,overviewFor,windowData,suggestTurn,controls,pairs,stability,settingAdvice} from './setup.js'
 let setupKey='tcLevel'
-import {at,clamp,clock,delta,fixed,best,same,compare,circuitName,isMonza,uid,group,parseFile,csv,plane,distance} from './engine.js'
+import {at,clamp,clock,progressAt,officialTime,delta,fixed,best,same,compare,circuitName,isMonza,uid,group,parseFile,csv,plane,distance} from './engine.js'
 import {cars,model,carName,calibration} from './cars.js'
 import {icon as I} from './icons.js'
 import {levels,standard,scoreKey,target,grade,summary,gt3} from './score.js'
@@ -30,13 +30,14 @@ if(!local){
 }
 function desktopMenu(){
  const hosted=location.protocol==='https:'&&location.hostname.endsWith('.github.io')
- modal('desktop','DTR 2.1 · 离线复盘',`<h3>网页版</h3>
- <p>安装网页应用支持离线复盘，实时遥测仍需要本机采集程序。</p>
- <div class="actions">${btn('添加到桌面','installWeb','screen','primary')}</div>
- ${hosted?`<h3>ZIP · DTR Offline</h3>
+ modal('desktop','DTR 2.1 · 下载说明',`<div class="connectStatus">${I('screen',22)}<strong>Windows 版暂未公开</strong></div>
+ <p>实时采集需要 Windows 版 DTR.exe。</p>
+ ${hosted?`<h3>ZIP · 仅供离线复盘</h3>
  <p>解压后打开 DTR-Offline.html 即可复盘。压缩包不含 Windows 采集程序。</p>
- <div class="actions"><a class="btn" href="./downloads/DTR-Offline.zip" download="DTR-Offline.zip">${I('download',17)}DTR-Offline.zip</a>
- <a href="./downloads/SHA256SUMS.txt" target="_blank" rel="noopener">SHA-256</a></div>`:''}`)
+ <div class="actions"><a class="btn primary" href="./downloads/DTR-Offline.zip" download="DTR-Offline.zip">${I('download',17)}DTR-Offline.zip</a>
+ <a href="./downloads/SHA256SUMS.txt" target="_blank" rel="noopener">SHA-256</a></div>`:''}
+ <h3>网页版</h3><p>安装网页应用支持离线复盘，实时遥测仍需要本机采集程序。</p>
+ <div class="actions">${btn('添加到桌面','installWeb','screen')}</div>`)
 }
 
 async function awaitInstall(){
@@ -63,9 +64,9 @@ function modal(name,heading,body,wide=false){
  dlg.scrollTop=0
 }
 function close(){dlg.close();modalType=''}
-function all(){return list.slice()}
+function all(){return list.filter(l=>l.kind!=='timing')}
 function compatible(l=cur){return all().filter(a=>same(a,l))}
-function inSession(l=cur){return compatible(l).filter(a=>a.session===l.session)}
+function inSession(l=cur){return l?compatible(l).filter(a=>a.session===l.session):[]}
 function score(l=cur){return grade(l,level,custom)}
 function ave(l=cur){return summary(inSession(l),level,custom)}
 function calibrationFor(l){
@@ -224,7 +225,7 @@ function play(){
    if(progress>=h){pause();return}runner=requestAnimationFrame(run)
  };runner=requestAnimationFrame(run)
 }
-function footer(){return `<footer><span>DOWN TO TOP RACING · DTR 2.1 · ${local?'Windows 桌面版':'网页版'}</span><button data-action="import">导入数据</button><button data-action="manage">管理数据</button><button data-action="guide">新手引导</button><button data-action="help">使用说明</button>${local?'':'<button data-action="download">添加到桌面</button>'}</footer>`}
+function footer(){return `<footer><span>DOWN TO TOP RACING · DTR 2.1 · ${local?'Windows 桌面版':'网页版'}</span><button data-action="import">导入数据</button><button data-action="manage">管理数据</button><button data-action="guide">新手引导</button><button data-action="help">使用说明</button>${local?'':'<button data-action="download">下载说明</button>'}</footer>`}
 
 function levelsBar(){return `<div class="segment level">${levels.map(([n],i)=>`<button class="${level===i?'active':''}" data-action="level" data-level="${i}">${n}</button>`).join('')}</div>`}
 const stats=items=>items.map(([n,v])=>`<div><span>${n}</span><strong>${v}</strong></div>`).join('')
@@ -257,7 +258,20 @@ function showCorner(c){
  <div class="actions">${btn('查看弯道曲线','focusTurn','pulse','primary')}${btn('全部弯道','allTips','list')}</div>`)
  if($('#detailMap'))trackMap($('#detailMap'),{lap:cur,ref,mode:'line',detail:true,p:c.p,start:Math.max(0,c.p-65/cur.len),end:Math.min(1,c.p+65/cur.len)})
 }
+// The timing line and sample stream are independent. Incomplete traces are
+// kept out of all telemetry, comparison and scoring selectors.
+function timeRows(){
+ const times=list.filter(l=>l.kind==='timing')
+ if(!times.length)return ''
+ return `<section class="panel record"><div class="panelhead"><h2>仅记录圈速</h2><small>遥测不完整，不参与评分。</small></div>
+ <div class="scroll"><table class="history timing"><thead><tr><th>圈次</th><th>圈速</th><th>赛道</th><th>车型</th><th>操作</th></tr></thead>
+ <tbody>${times.map(l=>`<tr data-id="${esc(l.id)}"><td>第 ${num(l.num)} 圈 <small>${new Date(l.stamp).toLocaleString(lang)}</small></td><td>${clock(l.time)}</td><td>${esc(circuitName(l.track))}</td><td>${esc(carName(l.car))}</td><td>${ico('trash','remove','删除此圈')}</td></tr>`).join('')}</tbody></table></div></section>`
+}
 function history(){
+ if(!cur){
+  app.innerHTML=`<div class="pagetitle"><h1>圈速记录</h1><div class="right">${btn('导入数据','import','upload')}${btn('管理数据','manage','list','primary')}</div></div>${timeRows()}${footer()}`
+  return
+ }
  const ls=inSession().sort((a,b)=>a.num-b.num||a.stamp-b.stamp)
  const sessions=new Map()
  for(let l of all()){
@@ -274,7 +288,7 @@ function history(){
  <tbody>${ls.map(l=>{
   let sec=sectors(l),s=score(l)
   return `<tr class="${cur.id===l.id?'currentRow':''}" data-id="${l.id}"><td>第 ${num(l.num)} 圈 ${l.valid?'':'<em class="red">无效</em>'}</td><td class="${l===fast?'green':''}">${l.estimated?'≈ ':''}${clock(l.time)}</td><td>${l===fast?'<span class="green">最快圈</span>':fast?delta(l.time-fast.time)+' s':'—'}</td>${[0,1,2].map(k=>`<td class="${sec&&sec[k]===parts?.[k]?'green':''}">${sec?fixed(sec[k],3):'—'}</td>`).join('')}<td><div class="scorenum">${pct(s)}<i style="--value:${s||0}%"></i></div></td><td><div class="actions">${btn('分析','lapClick')}${ico('download','saveLap','导出该圈')}${list.includes(l)?ico('trash','remove','删除此圈'):''}</div></td></tr>`}).join('')}</tbody></table></div>
- <div class="noteRow"><p>有效圈圈速标准差 ${fixed(stability(ls),3)} s，数值越低越稳定。平均分包含 ${avg.count} 个有效评分。理论最快圈由本次各扇区的最佳时间相加得出。分段来自遥测采样，≈ 表示估算圈速。</p>${btn('评分设置','scores','settings')}</div></section>${footer()}`
+ <div class="noteRow"><p>有效圈圈速标准差 ${fixed(stability(ls),3)} s，数值越低越稳定。平均分包含 ${avg.count} 个有效评分。理论最快圈由本次各扇区的最佳时间相加得出。分段来自遥测采样，≈ 表示估算圈速。</p>${btn('评分设置','scores','settings')}</div></section>${timeRows()}${footer()}`
 }
 function garage(){
  const pool=[...cars]
@@ -305,9 +319,10 @@ function live(){
  const meta=sim?cur:link.meta
  const titleText=sim?(cur.demo?'演示回放':'本地圈速回放'):link.label
  const b=sim?ref:list.filter(l=>l.valid&&!l.demo&&l.car===model(meta.car).id&&l.track===(circuit(meta.track)?.id||meta.track)&&l.wet===!!link.frame?.wet).sort((a,b)=>a.time-b.time)[0]
- const last=sim?cur:list.find(l=>l.session===link.session)
+ const recent=sim?cur:list.find(l=>l.session===link.session)
+ const last=sim?cur:all().find(l=>l.session===link.session)
  app.innerHTML=`<div class="pagetitle">${trackTitle(meta)}<div class="right"><span class="${sim?'orange':'green'}">${titleText}</span>${!sim?btn('采集诊断','check','pulse'):''}${sim?btn(demoMoving?'暂停回放':'继续回放','demoPause',demoMoving?'pause':'play'):''}${ico('expand','full','全屏仪表')}</div></div>
- <section class="panel summary liveTop"><div><span>当前圈 <i id="lapNo"></i></span><strong id="lapT"></strong></div><div><span>与参考圈差距</span><strong id="liveDelta">—</strong></div>${stats([['参考圈',clock(b?.time)],['上一圈评分',last?pct(score(last)):'—'],['本次平均',last?pct(ave(last).avg):'—']])}</section>
+ <section class="panel summary liveTop"><div><span>当前圈 <i id="lapNo"></i></span><strong id="lapT"></strong></div><div><span>与参考圈差距</span><strong id="liveDelta">—</strong></div>${stats([['参考圈',clock(b?.time)],['上一圈评分',recent?.kind==='timing'?'—':last?pct(score(last)):'—'],['本次平均',last?pct(ave(last).avg):'—']])}</section>
  <div class="liveGrid"><section class="panel dashboard"><div class="rpmline"><i id="revbar"></i></div>
  <div class="dashNum"><strong id="speedNow"></strong><span>km/h</span><b id="gearNow"></b><span><strong id="revNow"></strong>rpm</span></div>
  <div class="pedals"><div class="wheelWrap">${I('wheel',108)}<b id="steering"></b><span>转向输入</span></div><div>${[['g','油门'],['b','刹车'],['clutch','离合']].map(([k,n])=>`<div class="pedal"><span>${n}</span><div><i id="ped-${k}"></i></div><b id="val-${k}"></b></div>`).join('')}</div></div>
@@ -325,7 +340,7 @@ function live(){
   if(!r)return
   if(sim)liveP=r.p
   $('#lapT').textContent=clock(r.t);$('#lapNo').textContent=num(sim?cur.num:r.laps+1)
-  if(b){let d=r.t-at(b.rows,r.p).t;$('#liveDelta').textContent=delta(d)+' s';$('#liveDelta').className=color(d)}
+  if(b){let d=r.t-at(b.rows,sim?r.p:progressAt(r.p,b.origin)).t;$('#liveDelta').textContent=delta(d)+' s';$('#liveDelta').className=color(d)}
   $('#speedNow').textContent=fixed(r.v);$('#revNow').textContent=fixed(r.rpm);$('#gearNow').textContent=r.gear==null?'–':r.gear===0?'N':r.gear<0?'R':r.gear
   $('#revbar').style.width=clamp((r.rpm||0)/(r.maxrpm||8700))*100+'%'
   $('.wheelWrap svg').style.transform='rotate('+r.s*360+'deg)';$('#steering').textContent=delta(r.s*100,1)+'%'
@@ -337,11 +352,10 @@ function live(){
   const route=sim?cur:b||last
   if(route){
     if(!point)point=trackMap($('#liveMap'),{lap:route,ref:sim?ref:null,corners:sim?corners:[],mode:'inputs'})
-    if(point){const [x,y]=point(r.p);$('#livePin').style.cssText=`left:${x}px;top:${y}px`}
+    if(point){const [x,y]=point(sim?r.p:progressAt(r.p,route.origin));$('#livePin').style.cssText=`left:${x}px;top:${y}px`}
   }else if(frameCount%8===0){
    const can=$('#liveMap'),w=can.width=can.clientWidth,h=can.height=can.clientHeight,ctx=can.getContext('2d')
-   const a=link.rec.rows
-   ctx.fillStyle='#abb4c2';ctx.font='14px sans-serif';ctx.textAlign='center';ctx.fillText(T('完成首圈后显示完整路线'),w/2,h*.6)
+   ctx.fillStyle='#abb4c2';ctx.font='14px sans-serif';ctx.textAlign='center';ctx.fillText(recent?.kind==='timing'?T('仅记录圈速')+' · '+clock(recent.time):T('完成首圈后显示完整路线'),w/2,h*.6)
    ctx.fillStyle='#414652';ctx.fillRect(32,h/2,w-64,6);ctx.fillStyle='#ff514b';ctx.fillRect(32,h/2,(w-64)*r.p,6);$('#livePin').style.display='none'
   }
   frameCount++
@@ -374,26 +388,26 @@ function linkHint(){
 }
 const localEntry=()=>'<a class="btn primary" href="http://127.0.0.1:18742/#live" target="_blank" rel="noopener noreferrer">'+I('screen',17)+'打开本机仪表</a>'
 function connectionActions(){
- if(!local)return btn('导入数据','import','upload','primary')+btn('连接说明','connect','plug')
+ if(!local)return btn('导入数据','import','upload','primary')+btn('连接说明','connect','plug')+btn('下载说明','download','download')
  return (link.enabled?btn('采集诊断','check','pulse','primary'):btn('连接本机','try','plug','primary'))+
   (link.online&&page!=='live'?btn('实时仪表','watch','pulse'):'')
 }
 function standby(){
  const here=page==='live'
  let heading=here?linkTitle():(page==='history'?'圈速记录':page==='setup'?'调校分析':'圈速分析')
- const sub=here?linkHint():'还没有本地记录'
+ const sub=here?linkHint():list.length?'遥测不完整，不参与评分。':'还没有本地记录'
  app.innerHTML=`<section class="panel standby">
   <div class="readyText"><div class="readyState"><i class="${link.online?'ok':''}"></i>${local?'DTR  /  WINDOWS':'DTR 2.1  /  WEB'} &nbsp;·&nbsp; ACC TELEMETRY</div>
    <h1>${heading}</h1><p>${sub}</p>
    ${!here?'<p>'+(local?linkHint():'导入 .dtr、单圈 JSON 或模板 CSV，查看圈速、踏板和换挡时机。')+'</p>':''}
-   <div class="actions">${connectionActions()}${local?btn('导入数据','import','upload'):''}${here&&cur?btn('查看回放','disconnect','play'):''}</div>
+   <div class="actions">${connectionActions()}${!here&&list.length?btn('圈速记录','openHistory','history'):''}${local?btn('导入数据','import','upload'):''}${here&&cur?btn('查看回放','disconnect','play'):''}</div>
   </div>
   <div class="standbyLogo"><img src="wordmark.svg" alt="DTR"><span>DOWN TO TOP <em>RACING</em></span></div>
-  <div class="readyStats">${stats([['数据来源',local?'DTR.exe':'网页版'],local?['连接 ACC',link.online?link.label:'未连接']:['实时遥测','DTR.exe'],['圈速记录',list.length]])}</div>
+  <div class="readyStats">${stats([['数据来源',local?'DTR.exe':'网页版'],local?['连接 ACC',link.online?link.label:'未连接']:['实时遥测','Windows 版暂未公开'],['圈速记录',list.length]])}</div>
  </section>`+footer()
 }
 function showConnect(){
- modal('connect','连接 ACC',`<div class="connectStatus">${I('plug',22)}<strong id="connectionMsg">${linkTitle()}</strong></div>
+ modal('connect','连接 ACC',`<div class="connectStatus">${I('plug',22)}<strong id="connectionMsg">${local?linkTitle():'Windows 版暂未公开'}</strong></div>
  <p>${linkHint()}</p><div class="actions">${local?connectionActions():localEntry()+btn('导入数据','import','upload')}${local&&link.enabled?btn('断开连接','disconnect','plug'):''}</div>
  ${local?'<p>Windows · DTR 2.1 &nbsp; / &nbsp; 127.0.0.1:18742</p>':'<p>若本机仪表拒绝连接，请先启动 Windows 版 DTR.exe。</p>'}
  <p class="fine">网页和桌面版分别保存在本机。换设备时请导入 .dtr 备份。</p>`)
@@ -402,7 +416,7 @@ let removing=false
 function describeLap(l){
  const date=new Date(l.stamp).toLocaleString(lang,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})
  return `<span class="recordName"><b>${esc(circuitName(l.track))} · 第 ${num(l.num)} 圈</b><small>${esc(carName(l.car))} · ${date}</small></span>
- <span class="recordTime">${clock(l.time)}<small class="${l.valid?'':'red'}">${l.demo?'演示 · ':''}${l.valid?(l.wet?'湿地':'干地'):'无效圈'}</small></span>`
+ <span class="recordTime">${clock(l.time)}<small class="${l.valid?'':'red'}">${l.demo?'演示 · ':''}${l.kind==='timing'?'仅记录圈速':l.valid?(l.wet?'湿地':'干地'):'无效圈'}</small></span>`
 }
 async function saveArchive(rows,button){
  if(!rows.length)return
@@ -422,7 +436,7 @@ function manage(filter='all',checked=new Set()){
  }
  const filters=[['all','全部记录'],['session','本次练习'],['invalid','无效圈'],['import','导入的记录']]
  const current=inSession()
- const view=list.filter(l=>filter==='all'||filter==='session'&&current.includes(l)||filter==='invalid'&&!l.valid||filter==='import'&&l.src==='import')
+ const view=list.filter(l=>filter==='all'||filter==='session'&&(current.includes(l)||l.kind==='timing'&&l.session===(cur||list[0]).session)||filter==='invalid'&&!l.valid&&l.kind!=='timing'||filter==='import'&&l.src==='import')
  const chosen=new Set(view.filter(l=>checked.has(l.id)).map(l=>l.id))
  modal('manage','管理数据',`<div class="manageHead">${select('dataFilter','筛选记录',filters,filter)}
  <label class="selectAll"><input type="checkbox" id="selectAll" ${view.length?'':'disabled'}>全选</label></div>
@@ -474,7 +488,7 @@ function confirmDelete(laps,cancel=close){
    const {deleted,failed}=await deleteSelected(list,ids)
    list=list.filter(l=>!deleted.has(l.id))
    calCache=null
-   const next=deleted.has(cur?.id)?inSession(cur)[0]||list[0]:cur
+   const next=deleted.has(cur?.id)?inSession(cur)[0]||all()[0]:cur
    updateLap(next,next===cur&&ref&&!deleted.has(ref.id)?ref:undefined)
    close();render()
    if(failed.size){manage('all',failed);$('#selectedCount').textContent='删除失败 '+failed.size+' 圈'}
@@ -513,7 +527,7 @@ async function loadFiles(files){
   }catch(e){errors.push([f.name,/[\u3400-\u9fff]/.test(e.message)?e.message:'存档损坏或格式错误'])}
   if(ok.length){
    list=[...ok,...list]
-   updateLap(ok[0]);close();go('analysis')
+   const first=ok.find(l=>l.kind!=='timing');updateLap(first||cur);close();go(first?'analysis':'history')
    const pending=ok.map(l=>db('put',l))
    const writes=await Promise.allSettled(pending)
    const alternate=device.temporary||writes.some(r=>r.status==='rejected')
@@ -530,8 +544,13 @@ function receive(l){
  const prior=list.find(a=>a.src==='acc'&&a.packet?.split('-')[0]===link.run&&same(l,a)&&a.num===l.num-1)
  if(prior&&prior.session!==l.session){link.session=prior.session;l.session=prior.session}
  list.unshift(l);storeLap(l);compactLap(l)
+ if(l.kind==='timing'){
+  if(page==='history'||page==='live'||!cur&&$('.standby'))render()
+  notify('第 '+l.num+' 圈 · '+clock(l.time)+' · 仅记录圈速')
+  return
+ }
  if(auto){garageCar=l.car;save('car',garageCar)}
- if(!cur||!dlg.open&&(cur.demo||page==='live'||(page==='analysis'||page==='setup')&&cur===list[1]&&!isPlaying||page==='history'&&cur.session===l.session)){
+ if(!cur||!dlg.open&&(cur.demo||page==='live'||(page==='analysis'||page==='setup')&&cur===all()[1]&&!isPlaying||page==='history'&&(cur.session===l.session||cur===all()[1]))){
     updateLap(l);render()
  }
  const text='第 '+l.num+' 圈 · '+clock(l.time)+' · '+(l.valid?pct(score(l)):'无效圈')
@@ -579,6 +598,7 @@ function render(){
  pause();clearInterval(liveTimer);expanded='';document.body.classList.remove('locked')
  page=['live','history','garage','setup','tracks'].includes(location.hash.slice(1))?location.hash.slice(1):'analysis'
  $$('nav a').forEach(a=>a.classList.toggle('active',a.dataset.page===page));status()
+ if(!cur&&page==='history'&&list.length)return history()
  if(!cur&&['analysis','history','setup'].includes(page))return standby()
  if(page==='analysis')analysis();if(page==='history')history();if(page==='garage')garage();if(page==='live')live();if(page==='setup')setupPage();if(page==='tracks')trackPage()
 }
@@ -596,7 +616,7 @@ function expand(k){
 function drawShifts(){$('.shiftPanel').outerHTML=shiftTable()}
 function handle(e){
  const el=e.target.closest('[data-action]');if(!el)return
- const a=el.dataset.action,t=corners.find(c=>c.id===el.dataset.turn),l=all().find(l=>l.id===el.closest('[data-id]')?.dataset.id)
+ const a=el.dataset.action,t=corners.find(c=>c.id===el.dataset.turn),l=list.find(l=>l.id===el.closest('[data-id]')?.dataset.id)
  if(a!=='play'&&a!=='restart')pause()
  switch(a){
  case 'notes':notes();break
@@ -630,7 +650,7 @@ function handle(e){
  case 'connect':showConnect();break
  case 'disconnect':link.stop();close();notify('已断开，重新连接可继续读取。');break
  case 'try':if(local)link.start();showConnect();status();break
- case 'real':if(list.length){updateLap(list[0]);go('analysis')}break
+ case 'real':if(list.length){updateLap(all()[0]);go(cur?'analysis':'history')}break
  case 'plus':case 'minus':case 'resetZoom':zoom=clamp(a==='resetZoom'?1:zoom+(a==='plus'?.25:-.25),1,3);if(zoom===1)pan=[0,0];$('#zoomRead').textContent=fixed(zoom*100)+'%';drawMap();break
  case 'expandMap':case 'expandChart':expand(a==='expandMap'?'map':'chart');break
  case 'detail':case 'tip':if(t){if(page==='analysis')pick(t);else{picked=t;progress=t.point};showCorner(t)}break
@@ -674,7 +694,7 @@ dlg.onclose=()=>{if(!dlg.open)modalType=''}
 dlg.oncancel=e=>{if(removing)e.preventDefault()}
 dlg.onclick=e=>{if(!removing&&e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)close()}}
 list=await openDevice()
-updateLap(list[0])
+updateLap(all()[0])
 if(local&&!location.hash)historyReplace()
 function historyReplace(){window.history.replaceState(null,'','#live')}
 if(local)link.start()
@@ -724,7 +744,7 @@ function notes(){
 }
 function trackPage(){
  const car=model(garageCar)
- const byCar=list.filter(l=>model(l.car).id===car.id&&l.wet===trackWet&&!l.demo)
+ const byCar=all().filter(l=>model(l.car).id===car.id&&l.wet===trackWet&&!l.demo)
  app.innerHTML=`<div class="pagetitle"><div><h1>赛道库</h1><p>ACC 全部 25 条赛道 · 11 条本体与 14 条 DLC 赛道</p></div><div class="right">${btn(esc(car.name),'garage','car')}${btn('导入圈速','import','upload')}</div></div>
  <div class="panel trackList">
  <div class="panelhead"><input type="search" id="trackSearch" aria-label="搜索赛道" placeholder="名称、国家或代码">${select('pack','筛选赛道',[['all','全部赛道'],...packs.map((p,i)=>[i,p])],trackPack)}<div class="right"><div class="segment"><button data-action="dry" class="${!trackWet?'active':''}">干地</button><button data-action="wet" class="${trackWet?'active':''}">湿地</button></div>${levelsBar()}</div></div>
@@ -742,7 +762,7 @@ function trackPage(){
  $('#trackSearch').oninput=filter;$('#pack').onchange=e=>{trackPack=e.target.value;filter()};filter()
 }
 function trackDetail(id){
- const t=circuit(id),c=model(garageCar),ls=list.filter(l=>!l.demo&&circuit(l.track)?.id===id&&model(l.car).id===c.id&&l.wet===trackWet)
+ const t=circuit(id),c=model(garageCar),ls=all().filter(l=>!l.demo&&circuit(l.track)?.id===id&&model(l.car).id===c.id&&l.wet===trackWet)
  const l={track:id,car:c.id,wet:trackWet,demo:false},key=scoreKey(l),base=custom[key]||standard(l)
  modal('track',lang==='zh-CN'?t.cn+' · '+t.en:t.en,`<p>${esc(c.name)} · ${t.country} · ${trackWet?'湿地':'干地'} · ${packs[t.pack]}</p><div class="summary smallSummary">${stats(levels.map(([v],i)=>[v,clock(target(l,i,custom))]))}</div>
  <h3>自定义这辆车的超 Pro 目标</h3><div class="formline"><input aria-label="目标圈速" id="trackTime" value="${base?clock(base):''}" placeholder="1:46.700">${btn('保存目标','saveTrack','check','primary')}${custom[key]?btn('恢复','resetTrack'):''}</div><p class="error" id="trackError"></p>
@@ -772,6 +792,7 @@ function inputCheck(){
   }else{
    const digits=[['油门','g'],['刹车','b'],['转向','s'],['离合','clutch'],['TC · tc','tcRaw'],['ABS · abs','absRaw'],['TC · tcInAction','tcFlag'],['ABS · absInAction','absFlag']]
    box.innerHTML=`<h3 class="green">ACC · ${esc(link.meta.car)} · ${esc(link.meta.track)}</h3><p>已接收采样 · ${link.count}</p>
+   <p>ACC · 已完成圈数 ${f.laps}　 上一圈用时 ${officialTime(f.last)?clock(f.last):'—'}<br>DTR · 本次记录 ${list.filter(l=>l.session===link.session).length}　 ${link.rec.message}</p>
    <table class="compact"><thead><tr><th>数据</th><th>当前值</th><th>峰值</th></tr></thead><tbody>${digits.map(([label,key])=>`<tr><td>${label}</td><td>${fixed(f[key],3)}</td><td>${fixed(link.peaks[key],3)}</td></tr>`).join('')}</tbody></table>
    <p>TC / ABS 设定 · ${f.tcLevel} / ${f.absLevel}　 TC2 · ${f.tcCut}　 BB · ${fixed(f.bb,1)}%　 MAP · ${f.map}</p><p>${fixed(f.v)} km/h · ${fixed(f.rpm)} rpm · ${f.gear===0?'N':f.gear===-1?'R':f.gear} · ${fixed(f.p*100,1)}%</p>`
   }

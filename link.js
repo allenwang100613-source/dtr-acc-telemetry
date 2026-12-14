@@ -44,7 +44,7 @@ export class Link{
        }
        this.count++
        for(const id of ['g','b','s','clutch','tcRaw','absRaw','tcFlag','absFlag'])if(Number.isFinite(frame[id]))this.peaks[id]=Math.max(this.peaks[id]||0,Math.abs(frame[id]))
-       let lap=this.rec.feed(frame,this.meta)
+       const lap=this.rec.feed(frame,this.meta)||this.rec.timing
        this.frame=frame
        if(lap){lap.session=this.session;lap.src='acc';lap.packet=this.run+'-'+(buf.start+buf.frames.indexOf(r));this.onLap(lap)}
       }
